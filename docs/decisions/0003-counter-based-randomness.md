@@ -1,0 +1,17 @@
+# 0003: Counter-based randomness
+
+**Decision:** Each random number is a pure function of (seed, decision, tick). The
+decision selects a ChaCha8 stream; the tick selects the position in that stream.
+
+**Why:** With one sequential generator, every outcome depends on how many numbers were
+drawn before it, so adding any random process reshuffles every existing outcome. With
+counter-based draws:
+
+- the world holds no generator state and stays plain data;
+- new random processes leave existing outcomes unchanged; and
+- two scenarios run with the same seed see the same luck, so batch comparisons of designs
+  isolate the effect of the design (common random numbers).
+
+**Cost:** each draw re-keys the generator. Even if draws took all the run time, they would
+cost under 0.3 µs each: a 1,000-voyage batch takes about 14 CPU-seconds, or 1.5 s on
+10 cores.
