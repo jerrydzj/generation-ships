@@ -1,0 +1,72 @@
+# First launch: six crew, one sealed cabin, three subsystems.
+#
+# Everything here is a design choice or a starting condition. Laws of nature
+# (physics, chemistry, physiology) live in code and cannot be changed here.
+# Field names carry their units because TOML has none.
+
+name = "First launch"
+
+[cabin]
+volume_m3 = 1000.0     # about 2.6x the ISS's 388 m³ of living space
+temperature_k = 297.2  # 24 °C, NASA BVAD's reference cabin temperature
+
+[cabin.air_kpa]        # sea-level Earth air, 101.3 kPa in total
+o2 = 21.2
+co2 = 0.04
+n2 = 80.06             # nitrogen plus the ~1% argon, which is just as inert
+
+[reactor]              # NASA Kilopower, 10 kWe design
+convertors = 8
+output_per_convertor_w = 1250.0
+# Two Stirling convertors ran 103,000 h each with no degradation (NASA Glenn, 2016).
+# Zero failures in 206,000 unit-hours bounds the MTBF above ~70,000 h at 95% confidence.
+convertor_mtbf_h = 70000.0
+
+[scrubber]             # ISS Four Bed CO₂ Scrubber
+units = 2
+# Design point: 4.16 kg CO₂/day removed at 0.27 kPa (2 mmHg) of cabin CO₂, which
+# equals the CO₂ in 36.4 m³ of cabin air per hour.
+airflow_per_unit_m3_per_h = 36.4
+power_per_unit_w = 700.0   # PLACEHOLDER: source measured 4BMS/4BCO2 power
+mtbf_h = 8760.0            # PLACEHOLDER: one year, roughly ISS experience
+repair_work_h = 8.0        # PLACEHOLDER: one crew day per unit swap
+
+[oxygen_recovery]      # Bosch reactor + PEM water electrolyzer
+units = 2
+capacity_per_unit_mol_per_h = 4.0   # about four crew's CO₂, matching one scrubber unit
+cell_voltage_v = 1.9                # typical PEM cell; the ideal is 1.48 V
+mtbf_h = 8760.0                     # PLACEHOLDER: one year, roughly ISS experience
+repair_work_h = 8.0                 # PLACEHOLDER: one crew day per unit swap
+
+[crew]
+work_hours_per_day = 8.0
+
+[[crew.members]]
+name = "Amara Osei"
+assignment = "scrubber"
+proficiency = { scrubber = 0.9, oxygen_recovery = 0.4 }
+
+[[crew.members]]
+name = "Bastian Kroll"
+assignment = "oxygen_recovery"
+proficiency = { scrubber = 0.5, oxygen_recovery = 0.8 }
+
+[[crew.members]]
+name = "Chen Wei"
+assignment = "oxygen_recovery"
+proficiency = { scrubber = 0.3, oxygen_recovery = 0.95 }
+
+[[crew.members]]
+name = "Dalia Haddad"
+assignment = "scrubber"
+proficiency = { scrubber = 0.7, oxygen_recovery = 0.6 }
+
+[[crew.members]]
+name = "Emeka Nwosu"
+assignment = "scrubber"
+proficiency = { scrubber = 0.6, oxygen_recovery = 0.3 }
+
+[[crew.members]]
+name = "Freya Lindqvist"
+assignment = "oxygen_recovery"
+proficiency = { scrubber = 0.2, oxygen_recovery = 0.5 }

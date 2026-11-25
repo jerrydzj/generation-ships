@@ -1,0 +1,49 @@
+//! # Generation ship simulation core
+//!
+//! This crate is the simulation and nothing else: it reads no files, no clock and no
+//! keyboard, and it prints nothing. A frontend (the `gs` CLI today; a web page, a Swift
+//! app or an agent benchmark later) builds a [`Sim`] from a [`Scenario`] and a seed,
+//! calls [`Sim::step`] once per simulated hour, and reads the [`World`] and the
+//! [`TickReport`] it gets back.
+//!
+//! ## How a tick works
+//!
+//! [`Sim::step`] runs the [`processes`] in a fixed order. Each process is a plain function
+//! whose arguments are exactly the parts of the world it reads and writes. Matter changes
+//! hands only through the [`ledger`], which records every transfer and reaction, so
+//! every tick's journal is a complete account of where every mole went.
+//!
+//! ## Module map
+//!
+//! | Layer | Modules |
+//! |---|---|
+//! | Foundations | [`quantity`], [`time`], [`physics`], [`chemistry`], [`random`] |
+//! | What exists | [`ship`] (cabin and machines), [`crew`] (people), [`body`] (physiology) |
+//! | Bookkeeping | [`ledger`] |
+//! | What happens each hour | [`processes`] |
+//! | Inputs and outputs | [`scenario`], [`world`], [`report`], [`event`] |
+
+pub mod body;
+pub mod chemistry;
+pub mod crew;
+pub mod event;
+pub mod ledger;
+pub mod physics;
+pub mod processes;
+pub mod quantity;
+pub mod random;
+pub mod report;
+pub mod scenario;
+pub mod ship;
+mod simulation;
+pub mod time;
+pub mod world;
+
+#[cfg(test)]
+mod test_support;
+
+pub use event::Event;
+pub use report::TickReport;
+pub use scenario::{Scenario, ScenarioError};
+pub use simulation::Sim;
+pub use world::World;

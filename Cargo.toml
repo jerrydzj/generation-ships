@@ -1,0 +1,21 @@
+[workspace]
+resolver = "3"
+members = ["crates/sim", "crates/cli"]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+# Names like `ship::ShipError` read better than bare `Error` across a large codebase.
+module_name_repetitions = "allow"
+# `#[must_use]` on every getter adds noise without catching real bugs here.
+must_use_candidate = "allow"
+# Tick counts (u64) become hours (f64); they stay exact below 2^53 ticks (10^12 years).
+cast_precision_loss = "allow"

@@ -1,0 +1,4 @@
+# Pin the compiler so every machine builds the same binary, which keeps runs reproducible.
+[toolchain]
+channel = "1.100.0"
+components = ["rustfmt", "clippy"]

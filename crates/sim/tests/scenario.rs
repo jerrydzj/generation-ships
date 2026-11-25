@@ -1,0 +1,54 @@
+//! Scenarios that cannot describe a real voyage are rejected with a precise message.
+
+mod common;
+
+use sim::ship::Subsystem;
+use sim::{Scenario, ScenarioError};
+
+fn field_of(error: Result<sim::World, ScenarioError>) -> String {
+    error.expect_err("the scenario should be rejected").field
+}
+
+#[test]
+fn the_shipped_scenario_is_valid() {
+    assert!(common::first_launch().build().is_ok());
+}
+
+#[test]
+fn a_cabin_needs_a_positive_volume() {
+    let mut scenario = common::first_launch();
+    scenario.cabin.volume_m3 = sim::quantity::CubicMeters(0.0);
+    assert_eq!(field_of(scenario.build()), "cabin.volume_m3");
+}
+
+#[test]
+fn nobody_can_be_assigned_to_the_sealed_reactor() {
+    let mut scenario = common::first_launch();
+    scenario.crew.members[0].assignment = Some(Subsystem::Reactor);
+    assert_eq!(field_of(scenario.build()), "crew.members[0].assignment");
+}
+
+#[test]
+fn an_assignment_needs_a_proficiency() {
+    let mut scenario = common::first_launch();
+    scenario.crew.members[0]
+        .proficiency
+        .remove(&Subsystem::Scrubber);
+    assert_eq!(field_of(scenario.build()), "crew.members[0].proficiency");
+}
+
+#[test]
+fn names_must_be_unique() {
+    let mut scenario = common::first_launch();
+    scenario.crew.members[1].name = scenario.crew.members[0].name.clone();
+    assert_eq!(field_of(scenario.build()), "crew.members[1].name");
+}
+
+#[test]
+fn unknown_fields_and_out_of_range_proficiencies_fail_to_parse() {
+    let text = include_str!("../../../scenarios/first_launch.toml");
+    let typo = text.replace("units = 2", "unit = 2");
+    assert!(toml::from_str::<Scenario>(&typo).is_err());
+    let too_good = text.replace("scrubber = 0.9", "scrubber = 1.9");
+    assert!(toml::from_str::<Scenario>(&too_good).is_err());
+}

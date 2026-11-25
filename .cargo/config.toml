@@ -1,0 +1,3 @@
+# `cargo gs <command>` builds in release mode and runs the `gs` binary.
+[alias]
+gs = "run --release --quiet --bin gs --"
