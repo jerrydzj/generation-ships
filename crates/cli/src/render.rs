@@ -171,7 +171,7 @@ pub fn summary(launch: &World, world: &World) -> String {
         ),
         ("O₂ breathed in but not out as CO₂", inhaled - exhaled),
     ];
-    let _ = writeln!(out, "\nWhere the oxygen went (from the ledger):");
+    let _ = writeln!(out, "\nWhere the oxygen went:");
     for (label, amount) in rows {
         let _ = writeln!(out, "  {label:<36} {:>8} mol", thousands(amount));
     }
@@ -192,11 +192,11 @@ pub fn summary(launch: &World, world: &World) -> String {
         .collect();
     let verdict = match world.audit() {
         Ok(()) => "passed".to_owned(),
-        Err(error) => error.to_string(),
+        Err(error) => format!("failed ({error})"),
     };
     let _ = write!(
         out,
-        "Ledger audit: {verdict}. Atoms gained or lost since launch: {} (floating-point rounding).",
+        "Conservation audit: {verdict}. Atoms gained or lost since launch: {} (floating-point rounding).",
         drift.join(", ")
     );
     out

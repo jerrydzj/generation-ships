@@ -168,13 +168,13 @@ impl World {
     }
 }
 
-/// A failed conservation audit.
+/// A failed conservation audit, describing the first violation found.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AuditError(String);
 
 impl fmt::Display for AuditError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "ledger audit failed: {}", self.0)
+        f.write_str(&self.0)
     }
 }
 
