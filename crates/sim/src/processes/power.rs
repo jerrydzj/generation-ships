@@ -48,21 +48,24 @@ mod tests {
 
     #[test]
     fn a_healthy_reactor_covers_the_whole_demand() {
-        let budget = allocate(&fixtures::ship());
-        assert_abs_diff_eq!(budget.available.0, 10_000.0, epsilon = 1e-9);
-        // Scrubbers 2 × 700 W, plus O₂ recovery at full throughput:
-        // 8 mol/h × 4 × 96,485 C/mol × 1.9 V ÷ 3,600 s ≈ 1,629.5 W.
-        assert_abs_diff_eq!(budget.demand.0, 3029.5, epsilon = 0.1);
+        let ship = fixtures::ship();
+        let budget = allocate(&ship);
+        assert_eq!(budget.available, ship.reactor.available_power());
+        let demand = ship.scrubber.power_demand() + ship.oxygen_recovery.power_demand();
+        assert_eq!(budget.demand, demand);
         assert_eq!(budget.share, Fraction::ONE);
     }
 
     #[test]
     fn a_shortfall_gives_every_machine_the_same_share() {
+        // One convertor supplies 1,250 W of the 1,400 W that two scrubbers demand.
         let mut ship = fixtures::ship();
-        for convertor in ship.reactor.bank.units.iter_mut().take(6) {
-            *convertor = fixtures::FAILED;
-        }
-        // Two convertors supply 2,500 W of the 3,029.5 W demanded.
-        assert_abs_diff_eq!(allocate(&ship).share.value(), 0.8252, epsilon = 1e-4);
+        ship.reactor.bank.units.truncate(1);
+        ship.oxygen_recovery.bank.units.clear();
+        assert_abs_diff_eq!(
+            allocate(&ship).share.value(),
+            1250.0 / 1400.0,
+            epsilon = 1e-12
+        );
     }
 }

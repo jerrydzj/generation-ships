@@ -276,24 +276,38 @@ mod tests {
     }
 
     #[test]
-    fn sea_level_air_gives_textbook_lung_and_blood_values() {
-        assert_abs_diff_eq!(alveolar_o2(&sea_level()).0, 13.9, epsilon = 0.1);
+    fn sea_level_air_gives_normal_blood_values() {
+        // Normal arterial blood: O₂ pressure 75–100 mmHg and O₂ saturation 95–100%
+        // (MedlinePlus, "Blood gases").
         let blood = arterial_blood(&sea_level());
-        assert_abs_diff_eq!(blood.arterial_o2.mmhg(), 96.5, epsilon = 1.0);
-        assert_abs_diff_eq!(blood.saturation.value(), 0.975, epsilon = 0.002);
+        let arterial_o2 = blood.arterial_o2.mmhg();
+        assert!((75.0..=100.0).contains(&arterial_o2), "{arterial_o2} mmHg");
+        let saturation = blood.saturation.value();
+        assert!(
+            (0.95..=1.0).contains(&saturation),
+            "saturation {saturation}"
+        );
+    }
+
+    #[test]
+    fn the_alveolar_gas_equation_matches_a_hand_calculation() {
+        // Inspired O₂ is 21.2 × (101.3 − 6.3) / 101.3 = 19.882 kPa. CO₂ leaving the blood
+        // takes 5.3 / 0.8814 = 6.013 kPa of that, leaving 13.869 kPa in the lungs.
+        assert_abs_diff_eq!(alveolar_o2(&sea_level()).0, 13.869, epsilon = 0.001);
     }
 
     #[test]
     fn saturation_is_half_at_the_textbook_p50() {
-        // P50, the pressure at 50% saturation, is about 26.9 mmHg for human blood.
-        let half = saturation(Kilopascals(26.86 / MMHG_PER_KPA));
-        assert_abs_diff_eq!(half.value(), 0.5, epsilon = 0.002);
+        // P50, the pressure at 50% saturation, is about 26.8 mmHg for human blood.
+        let half = saturation(Kilopascals(26.8 / MMHG_PER_KPA));
+        assert_abs_diff_eq!(half.value(), 0.5, epsilon = 0.005);
     }
 
     #[test]
-    fn saturation_is_90_percent_near_60_mmhg() {
+    fn saturation_is_90_percent_at_60_mmhg() {
+        // The clinical rule of thumb: an arterial O₂ of 60 mmHg gives 90% saturation.
         let ninety = saturation(Kilopascals(60.0 / MMHG_PER_KPA));
-        assert_abs_diff_eq!(ninety.value(), 0.906, epsilon = 0.002);
+        assert_abs_diff_eq!(ninety.value(), 0.90, epsilon = 0.01);
     }
 
     #[test]

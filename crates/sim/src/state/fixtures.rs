@@ -7,15 +7,17 @@
 use std::collections::BTreeMap;
 
 use crate::foundation::quantities::{
-    CubicMeters, CubicMetersPerHour, Hours, Kelvin, Kilopascals, MolesPerHour, Volts, Watts,
+    CubicMeters, CubicMetersPerHour, Hours, Kelvin, Kilopascals, Moles, MolesPerHour, Volts, Watts,
 };
+use crate::laws::chemistry::Substance;
 use crate::laws::physics::Atmosphere;
+use crate::state::change::Change;
 use crate::state::crew::{Body, Crew, Person, PersonId};
 use crate::state::matter::Inventory;
 use crate::state::ship::{
     Cabin, OxygenRecovery, Reactor, Scrubber, Service, Ship, Unit, UnitBank, UnitSpec,
 };
-use crate::state::world::World;
+use crate::state::world::{Place, World};
 
 /// Sea-level Earth air.
 pub fn sea_level_air() -> Atmosphere {
@@ -94,4 +96,9 @@ pub fn crew(size: u32) -> Crew {
 /// The slice 1 ship and `size` crew at launch.
 pub fn world(size: u32) -> World {
     World::new(ship(), crew(size))
+}
+
+/// A transfer of `amount` moles of `substance`, which must not be zero.
+pub fn transfer(substance: Substance, from: Place, to: Place, amount: f64) -> Change {
+    Change::transfer(substance, from, to, Moles(amount)).expect("a nonzero amount")
 }

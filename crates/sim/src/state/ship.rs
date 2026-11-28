@@ -388,6 +388,15 @@ mod tests {
     }
 
     #[test]
+    fn power_demand_follows_the_design() {
+        let ship = fixtures::ship();
+        // Two scrubber units at 700 W each.
+        assert_abs_diff_eq!(ship.scrubber.power_demand().0, 1400.0, epsilon = 1e-9);
+        // Two O₂ recovery units at 4 mol/h: 8 mol/h × 4 × 96,485 C/mol × 1.9 V ÷ 3,600 s.
+        assert_abs_diff_eq!(ship.oxygen_recovery.power_demand().0, 1629.5, epsilon = 0.1);
+    }
+
+    #[test]
     fn the_cabin_reports_the_pressures_of_its_air() {
         let air = fixtures::cabin().atmosphere();
         let expected = fixtures::sea_level_air();

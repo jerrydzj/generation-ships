@@ -67,8 +67,8 @@ mod tests {
     #[test]
     fn hourly_failure_probability_follows_from_mtbf() {
         // For a one-year MTBF, 1 − e^(−1/8760) ≈ 1/8760.
-        let yearly = failure_probability(Hours(8760.0), Hours(1.0));
-        assert_abs_diff_eq!(yearly, 1.0 / 8760.0, epsilon = 1e-8);
+        let hourly = failure_probability(Hours(8760.0), Hours(1.0));
+        assert_abs_diff_eq!(hourly, 1.0 / 8760.0, epsilon = 1e-8);
         assert_abs_diff_eq!(failure_probability(Hours(f64::INFINITY), Hours(1.0)), 0.0);
     }
 

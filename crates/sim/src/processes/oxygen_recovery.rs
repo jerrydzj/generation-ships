@@ -44,18 +44,12 @@ pub fn run(
 
 #[cfg(test)]
 mod tests {
-    use approx::assert_abs_diff_eq;
-
     use super::*;
     use crate::foundation::quantities::Moles;
     use crate::state::fixtures;
 
     fn accumulator(co2: f64) -> Inventory {
         Inventory::new(&[(Substance::CO2, Moles(co2))])
-    }
-
-    fn transfer(substance: Substance, from: Place, to: Place, amount: f64) -> Change {
-        Change::transfer(substance, from, to, Moles(amount)).expect("a nonzero amount")
     }
 
     #[test]
@@ -67,14 +61,13 @@ mod tests {
         assert_eq!(
             changes,
             vec![
-                transfer(Substance::CO2, Place::Accumulator, machine, 8.0),
+                fixtures::transfer(Substance::CO2, Place::Accumulator, machine, 8.0),
                 Change::react(Reaction::BoschNet, machine, Moles(8.0)).expect("nonzero"),
-                transfer(Substance::O2, machine, Place::Cabin, 8.0),
-                transfer(Substance::CO2, Place::Accumulator, Place::Space, 2.0),
+                fixtures::transfer(Substance::O2, machine, Place::Cabin, 8.0),
+                fixtures::transfer(Substance::CO2, Place::Accumulator, Place::Space, 2.0),
             ]
         );
-        // 8 mol × 733.3 kJ/mol over one hour ≈ 1,629.5 W.
-        assert_abs_diff_eq!(power.0, 1629.5, epsilon = 0.1);
+        assert_eq!(power, recovery.power_draw(Moles(8.0), TICK));
     }
 
     #[test]

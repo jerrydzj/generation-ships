@@ -53,10 +53,6 @@ mod tests {
         )
     }
 
-    fn transfer(substance: Substance, from: Place, to: Place, amount: Moles) -> Change {
-        Change::transfer(substance, from, to, amount).expect("a nonzero amount")
-    }
-
     #[test]
     fn each_living_person_takes_an_hour_of_oxygen_and_returns_an_hour_of_co2() {
         let (o2, co2) = hourly();
@@ -64,10 +60,10 @@ mod tests {
         assert_eq!(
             run(&fixtures::crew(2), &fixtures::cabin()),
             vec![
-                transfer(Substance::O2, Place::Cabin, body(0), o2),
-                transfer(Substance::CO2, body(0), Place::Cabin, co2),
-                transfer(Substance::O2, Place::Cabin, body(1), o2),
-                transfer(Substance::CO2, body(1), Place::Cabin, co2),
+                fixtures::transfer(Substance::O2, Place::Cabin, body(0), o2.0),
+                fixtures::transfer(Substance::CO2, body(0), Place::Cabin, co2.0),
+                fixtures::transfer(Substance::O2, Place::Cabin, body(1), o2.0),
+                fixtures::transfer(Substance::CO2, body(1), Place::Cabin, co2.0),
             ]
         );
     }

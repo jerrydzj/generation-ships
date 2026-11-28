@@ -236,10 +236,6 @@ mod tests {
     use crate::state::fixtures;
     use crate::state::ship::Subsystem;
 
-    fn transfer(substance: Substance, from: Place, to: Place, amount: f64) -> Change {
-        Change::transfer(substance, from, to, Moles(amount)).expect("a nonzero amount")
-    }
-
     const SCRUBBER_UNIT: UnitRef = UnitRef {
         subsystem: Subsystem::Scrubber,
         index: 0,
@@ -249,7 +245,7 @@ mod tests {
     fn transfers_move_matter() {
         let mut world = fixtures::world(1);
         let cabin_co2 = world.ship.cabin.air.get(Substance::CO2);
-        let move_four = transfer(Substance::CO2, Place::Cabin, Place::Accumulator, 4.0);
+        let move_four = fixtures::transfer(Substance::CO2, Place::Cabin, Place::Accumulator, 4.0);
         assert_eq!(world.apply(&move_four), None);
         let now = world.ship.cabin.air.get(Substance::CO2);
         assert_abs_diff_eq!(now.0, cabin_co2.0 - 4.0, epsilon = 1e-12);
@@ -272,7 +268,7 @@ mod tests {
     fn open_places_may_go_negative() {
         let mut world = fixtures::world(1);
         let body = Place::Body(PersonId(0));
-        world.apply(&transfer(Substance::CO2, body, Place::Cabin, 1.0));
+        world.apply(&fixtures::transfer(Substance::CO2, body, Place::Cabin, 1.0));
         let body_co2 = world.crew.members[0].body.contents.get(Substance::CO2);
         assert_eq!(body_co2, Moles(-1.0));
         assert_eq!(world.audit(), Ok(()));
@@ -283,7 +279,7 @@ mod tests {
     #[cfg(debug_assertions)]
     fn overdrawing_a_closed_place_is_a_bug() {
         let mut world = fixtures::world(1);
-        world.apply(&transfer(
+        world.apply(&fixtures::transfer(
             Substance::CO2,
             Place::Accumulator,
             Place::Cabin,
@@ -327,9 +323,10 @@ mod tests {
             by: PersonId(0),
             work: Hours(work),
         };
-        assert_eq!(world.apply(&repair(5.0)), None);
+        assert_eq!(world.apply(&repair(1.0)), None);
+        assert_eq!(world.ship.scrubber.bank.working(), 1);
         assert_eq!(
-            world.apply(&repair(3.0)),
+            world.apply(&repair(8.0)),
             Some(Event::UnitRepaired {
                 unit: SCRUBBER_UNIT,
                 by: PersonId(0),

@@ -109,7 +109,7 @@ mod tests {
 
     #[test]
     fn thin_air_impairs() {
-        // 14 kPa of O₂ puts saturation near 85%, below the 90% threshold.
+        // 14 kPa of O₂ puts saturation near 81%, below the 90% threshold.
         assert_eq!(
             after(&healthy(), &air(14.0, 0.04), 1.0).status(),
             Status::Impaired

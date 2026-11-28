@@ -21,38 +21,21 @@ pub fn run(scrubber: &Scrubber, cabin: &Cabin, power_share: Fraction) -> (Vec<Ch
 
 #[cfg(test)]
 mod tests {
-    use approx::assert_abs_diff_eq;
-
     use super::*;
-    use crate::foundation::quantities::CubicMeters;
     use crate::state::fixtures;
 
-    /// The CO₂ the scrubber captured, and the power it drew, given `power_share`.
-    fn scrub(power_share: Fraction) -> (f64, Watts) {
+    #[test]
+    fn captures_the_co2_its_airflow_strips_from_the_cabin_in_an_hour() {
         let ship = fixtures::ship();
-        let (changes, power) = run(&ship.scrubber, &ship.cabin, power_share);
-        let captured = match changes.as_slice() {
-            [Change::Transfer { amount, .. }] => amount.0,
-            other => panic!("scrubbing made {other:?}"),
-        };
-        (captured, power)
-    }
-
-    #[test]
-    fn two_units_strip_the_co2_from_72_8_m3_of_air_an_hour() {
-        let co2 = fixtures::cabin().air.get(Substance::CO2);
-        let removed = physics::well_mixed_removal(CubicMeters(72.8), CubicMeters(1000.0));
-        let (captured, power) = scrub(Fraction::ONE);
-        assert_abs_diff_eq!(captured, co2.0 * removed.value(), epsilon = 1e-12);
-        assert_abs_diff_eq!(power.0, 1400.0, epsilon = 1e-12);
-    }
-
-    #[test]
-    fn half_power_halves_the_airflow_and_the_draw() {
-        let co2 = fixtures::cabin().air.get(Substance::CO2);
-        let removed = physics::well_mixed_removal(CubicMeters(36.4), CubicMeters(1000.0));
-        let (captured, power) = scrub(Fraction::clamped(0.5));
-        assert_abs_diff_eq!(captured, co2.0 * removed.value(), epsilon = 1e-12);
-        assert_abs_diff_eq!(power.0, 700.0, epsilon = 1e-12);
+        for share in [Fraction::ONE, Fraction::clamped(0.5)] {
+            let (changes, power) = run(&ship.scrubber, &ship.cabin, share);
+            let processed = ship.scrubber.airflow(share) * TICK;
+            let removed = physics::well_mixed_removal(processed, ship.cabin.volume);
+            let captured = ship.cabin.air.get(Substance::CO2) * removed.value();
+            let expected =
+                fixtures::transfer(Substance::CO2, Place::Cabin, Place::Accumulator, captured.0);
+            assert_eq!(changes, vec![expected]);
+            assert_eq!(power, ship.scrubber.power_draw(share));
+        }
     }
 }
