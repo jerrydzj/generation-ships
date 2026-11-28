@@ -25,6 +25,16 @@ fn a_cabin_needs_a_positive_volume() {
 }
 
 #[test]
+fn a_cabin_needs_a_finite_volume_and_temperature() {
+    let mut scenario = common::no_failures();
+    scenario.cabin.volume_m3 = sim::foundation::units::CubicMeters(f64::INFINITY);
+    assert_eq!(field_of(scenario.build()), "cabin.volume_m3");
+    let mut scenario = common::no_failures();
+    scenario.cabin.temperature_k = sim::foundation::units::Kelvin(f64::INFINITY);
+    assert_eq!(field_of(scenario.build()), "cabin.temperature_k");
+}
+
+#[test]
 fn nobody_can_be_assigned_to_the_sealed_reactor() {
     let mut scenario = common::no_failures();
     scenario.crew.members[0].assignment = Some(Subsystem::Reactor);

@@ -249,7 +249,7 @@ impl Scenario {
             "reactor.output_per_convertor_w",
             self.reactor.output_per_convertor_w.0,
         )?;
-        positive("reactor.convertor_mtbf_h", self.reactor.convertor_mtbf_h.0)?;
+        mtbf("reactor.convertor_mtbf_h", self.reactor.convertor_mtbf_h.0)?;
 
         let scrubber = &self.scrubber;
         non_negative(
@@ -257,7 +257,7 @@ impl Scenario {
             scrubber.airflow_per_unit_m3_per_h.0,
         )?;
         non_negative("scrubber.power_per_unit_w", scrubber.power_per_unit_w.0)?;
-        positive("scrubber.mtbf_h", scrubber.mtbf_h.0)?;
+        mtbf("scrubber.mtbf_h", scrubber.mtbf_h.0)?;
         positive("scrubber.repair_work_h", scrubber.repair_work_h.0)?;
 
         let recovery = &self.oxygen_recovery;
@@ -266,7 +266,7 @@ impl Scenario {
             recovery.capacity_per_unit_mol_per_h.0,
         )?;
         positive("oxygen_recovery.cell_voltage_v", recovery.cell_voltage_v.0)?;
-        positive("oxygen_recovery.mtbf_h", recovery.mtbf_h.0)?;
+        mtbf("oxygen_recovery.mtbf_h", recovery.mtbf_h.0)?;
         positive("oxygen_recovery.repair_work_h", recovery.repair_work_h.0)?;
 
         let hours = self.crew.work_hours_per_day;
@@ -331,10 +331,23 @@ fn require(condition: bool, field: &str, problem: &str) -> Result<(), ScenarioEr
     }
 }
 
-/// Requires `value > 0`. Infinity is allowed (for example, an MTBF of a unit that never
-/// fails); NaN is not.
+/// Requires `value > 0` and finite.
 fn positive(field: &str, value: f64) -> Result<(), ScenarioError> {
-    require(value > 0.0, field, "must be greater than zero")
+    require(
+        value > 0.0 && value.is_finite(),
+        field,
+        "must be a finite number greater than zero",
+    )
+}
+
+/// Requires a mean time between failures `value > 0`. Infinity is allowed: it means the
+/// unit never fails.
+fn mtbf(field: &str, value: f64) -> Result<(), ScenarioError> {
+    require(
+        value > 0.0,
+        field,
+        "must be greater than zero, or inf for a unit that never fails",
+    )
 }
 
 /// Requires `value ≥ 0` and finite.
