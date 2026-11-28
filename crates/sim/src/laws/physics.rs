@@ -7,11 +7,16 @@ use crate::foundation::units::{
     CubicMeters, Fraction, JoulesPerMole, Kelvin, Kilopascals, Moles, Volts,
 };
 
-/// The molar gas constant R, in joules per mole per kelvin (exact SI value).
-pub const GAS_CONSTANT: f64 = 8.314_462_618;
+/// The Avogadro constant, in particles per mole (exact since the 2019 SI redefinition).
+const AVOGADRO_CONSTANT: f64 = 6.022_140_76e23;
 
-/// The Faraday constant F: the electric charge of one mole of electrons, in coulombs.
-pub const FARADAY_CONSTANT: f64 = 96_485.332_12;
+/// The molar gas constant R, in joules per mole per kelvin: the Boltzmann constant
+/// (1.380649 × 10⁻²³ J/K, exact in the SI) times the Avogadro constant.
+pub const GAS_CONSTANT: f64 = 1.380_649e-23 * AVOGADRO_CONSTANT;
+
+/// The Faraday constant F, the electric charge of one mole of electrons, in coulombs: the
+/// elementary charge (1.602176634 × 10⁻¹⁹ C, exact in the SI) times the Avogadro constant.
+pub const FARADAY_CONSTANT: f64 = 1.602_176_634e-19 * AVOGADRO_CONSTANT;
 
 /// The partial pressures of a body of air, such as the cabin's.
 ///

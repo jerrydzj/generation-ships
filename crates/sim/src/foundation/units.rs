@@ -180,8 +180,9 @@ quantity!(
 /// Seconds in one hour.
 pub const SECONDS_PER_HOUR: f64 = 3600.0;
 
-/// Millimeters of mercury per kilopascal. Clinical blood-gas formulas use mmHg.
-pub const MMHG_PER_KPA: f64 = 7.500_617;
+/// Millimeters of mercury per kilopascal. Clinical blood-gas formulas use mmHg, and one
+/// conventional millimeter of mercury is 133.322387415 Pa by definition.
+pub const MMHG_PER_KPA: f64 = 1000.0 / 133.322_387_415;
 
 impl Hours {
     /// This duration in seconds.
