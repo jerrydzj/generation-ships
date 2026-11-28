@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::thread;
 
 use sim::laws::biology::CauseOfDeath;
@@ -106,6 +106,15 @@ fn voyage(scenario: &Scenario, seed: u64, max_days: u64) -> Outcome {
     }
 }
 
+/// The `--scenario` flag a replay needs, or nothing for the default scenario.
+fn scenario_flag(args: &Args) -> String {
+    if args.scenario == Path::new(scenario_file::DEFAULT_PATH) {
+        String::new()
+    } else {
+        format!(" --scenario {}", args.scenario.display())
+    }
+}
+
 fn summarize(scenario: &Scenario, args: &Args, outcomes: &[Outcome]) -> String {
     let mut out = String::new();
     let last_seed = args.first_seed + args.seeds - 1;
@@ -135,7 +144,8 @@ fn summarize(scenario: &Scenario, args: &Args, outcomes: &[Outcome]) -> String {
         );
         let _ = writeln!(
             out,
-            "Earliest loss:  seed {first_seed}, day {first}. Replay it with `cargo gs run --seed {first_seed}`."
+            "Earliest loss:  seed {first_seed}, day {first}. Replay it with `cargo gs run --seed {first_seed}{}`.",
+            scenario_flag(args)
         );
     }
 
