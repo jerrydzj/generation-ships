@@ -2,11 +2,22 @@
 
 use serde::Serialize;
 
+use crate::change::Change;
 use crate::event::Event;
-use crate::ledger::Entry;
+use crate::processes::Process;
 use crate::processes::power::PowerBudget;
 use crate::quantity::Watts;
 use crate::time::Tick;
+
+/// One line of the journal: a change and the process that made it.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Entry {
+    /// The process that made the change.
+    pub process: Process,
+    /// The change.
+    #[serde(flatten)]
+    pub change: Change,
+}
 
 /// Everything that happened during one tick.
 ///

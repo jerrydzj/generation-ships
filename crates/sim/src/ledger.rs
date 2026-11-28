@@ -1,7 +1,7 @@
 //! Double-entry bookkeeping for matter.
 //!
 //! Every mole in the simulation sits in exactly one [`Account`]. Balances change only
-//! through two operations, and both are written to the journal:
+//! through two operations:
 //!
 //! - a **transfer** moves an amount of one substance from one account to another, and
 //! - a **reaction** applies a balanced chemical equation inside one account.
@@ -9,7 +9,7 @@
 //! Transfers conserve every substance and balanced equations conserve every element, so
 //! the total number of atoms of each element across all accounts never changes.
 //! [`Ledger::audit`] checks this, the way a trial balance checks a company's books.
-//! The balances are private, so no code can change them without leaving a journal entry.
+//! The balances are private, so no code can change them any other way.
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -19,7 +19,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::chemistry::{Atoms, Element, Reaction, Substance};
 use crate::crew::PersonId;
-use crate::processes::Process;
 use crate::quantity::Moles;
 
 /// A place where matter can be.
@@ -98,52 +97,19 @@ impl Serialize for Inventory {
     }
 }
 
-/// One line in the journal.
-#[derive(Clone, Debug, PartialEq, Serialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum Entry {
-    /// `amount` of `substance` moved from one account to another.
-    Transfer {
-        /// The process that made the move.
-        process: Process,
-        /// What moved.
-        substance: Substance,
-        /// Where it came from.
-        from: Account,
-        /// Where it went.
-        to: Account,
-        /// How much moved. Always positive.
-        amount: Moles,
-    },
-    /// A balanced reaction ran inside `account` with extent `extent`.
-    Reaction {
-        /// The process that ran the reaction.
-        process: Process,
-        /// Which reaction.
-        reaction: Reaction,
-        /// Where it happened.
-        account: Account,
-        /// How much reacted, in moles per unit coefficient of the equation.
-        extent: Moles,
-    },
-}
-
 /// Balances below zero by more than this, in a closed account, mean a bug.
 const OVERDRAFT_TOLERANCE: Moles = Moles(1e-9);
 
 /// Relative error the conservation audit accepts, to absorb floating-point rounding.
 const AUDIT_RELATIVE_TOLERANCE: f64 = 1e-9;
 
-/// The books: balances for every account, opening balances, and this tick's journal.
+/// The books: balances for every account, and opening balances.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct Ledger {
     #[serde(serialize_with = "as_pairs")]
     balances: BTreeMap<Account, Inventory>,
     #[serde(serialize_with = "as_pairs")]
     opening: BTreeMap<Account, Inventory>,
-    /// Entries recorded since the last [`Ledger::take_journal`]. Empty between ticks.
-    #[serde(skip)]
-    journal: Vec<Entry>,
 }
 
 impl Ledger {
@@ -184,40 +150,26 @@ impl Ledger {
             .map(|(&account, inventory)| (account, inventory))
     }
 
-    /// Moves `amount` of `substance` from `from` to `to` and records it.
+    /// Moves `amount` of `substance` from `from` to `to`.
     ///
     /// # Panics
     /// If `amount` is negative or not finite. In debug builds, also if the move overdraws
     /// a closed account.
-    pub fn transfer(
-        &mut self,
-        process: Process,
-        substance: Substance,
-        from: Account,
-        to: Account,
-        amount: Moles,
-    ) {
+    pub fn transfer(&mut self, substance: Substance, from: Account, to: Account, amount: Moles) {
         assert_valid_amount(amount);
         if amount == Moles::ZERO {
             return;
         }
         self.adjust(from, substance, -amount);
         self.adjust(to, substance, amount);
-        self.journal.push(Entry::Transfer {
-            process,
-            substance,
-            from,
-            to,
-            amount,
-        });
     }
 
-    /// Runs `reaction` inside `account` with extent `extent` and records it.
+    /// Runs `reaction` inside `account` with extent `extent`.
     ///
     /// # Panics
     /// If `extent` is negative or not finite. In debug builds, also if the reaction
     /// consumes more of a reactant than a closed account holds.
-    pub fn react(&mut self, process: Process, reaction: Reaction, account: Account, extent: Moles) {
+    pub fn react(&mut self, reaction: Reaction, account: Account, extent: Moles) {
         assert_valid_amount(extent);
         if extent == Moles::ZERO {
             return;
@@ -229,17 +181,6 @@ impl Ledger {
         for &(substance, coefficient) in equation.products {
             self.adjust(account, substance, extent * coefficient);
         }
-        self.journal.push(Entry::Reaction {
-            process,
-            reaction,
-            account,
-            extent,
-        });
-    }
-
-    /// Removes and returns the entries recorded since the last call.
-    pub fn take_journal(&mut self) -> Vec<Entry> {
-        std::mem::take(&mut self.journal)
     }
 
     /// Atoms of each element across every account now.
@@ -339,10 +280,9 @@ mod tests {
     }
 
     #[test]
-    fn transfers_move_matter_and_are_journaled() {
+    fn transfers_move_matter() {
         let mut ledger = ledger_with_cabin_co2(10.0);
         ledger.transfer(
-            Process::Scrubbing,
             Substance::CO2,
             Account::Cabin,
             Account::Accumulator,
@@ -353,20 +293,13 @@ mod tests {
             ledger.balance(Account::Accumulator, Substance::CO2),
             Moles(4.0)
         );
-        assert_eq!(ledger.take_journal().len(), 1);
-        assert_eq!(ledger.take_journal(), Vec::new());
         assert_eq!(ledger.audit(), Ok(()));
     }
 
     #[test]
     fn reactions_conserve_atoms() {
         let mut ledger = ledger_with_cabin_co2(10.0);
-        ledger.react(
-            Process::OxygenRecovery,
-            Reaction::BoschNet,
-            Account::Cabin,
-            Moles(3.0),
-        );
+        ledger.react(Reaction::BoschNet, Account::Cabin, Moles(3.0));
         assert_eq!(ledger.balance(Account::Cabin, Substance::CO2), Moles(7.0));
         assert_eq!(ledger.balance(Account::Cabin, Substance::O2), Moles(3.0));
         assert_eq!(ledger.balance(Account::Cabin, Substance::C), Moles(3.0));
@@ -378,13 +311,7 @@ mod tests {
     fn open_accounts_may_go_negative() {
         let mut ledger = Ledger::new();
         let body = Account::Body(PersonId(0));
-        ledger.transfer(
-            Process::Breathing,
-            Substance::CO2,
-            body,
-            Account::Cabin,
-            Moles(1.0),
-        );
+        ledger.transfer(Substance::CO2, body, Account::Cabin, Moles(1.0));
         assert_eq!(ledger.balance(body, Substance::CO2), Moles(-1.0));
         assert_eq!(ledger.audit(), Ok(()));
     }
@@ -395,7 +322,6 @@ mod tests {
     fn overdrawing_a_closed_account_is_a_bug() {
         let mut ledger = ledger_with_cabin_co2(1.0);
         ledger.transfer(
-            Process::Scrubbing,
             Substance::CO2,
             Account::Cabin,
             Account::Accumulator,

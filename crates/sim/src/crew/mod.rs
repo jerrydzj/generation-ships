@@ -63,6 +63,14 @@ impl Crew {
         &self.members[id.0 as usize]
     }
 
+    /// The person with id `id`, for changing them.
+    ///
+    /// # Panics
+    /// If no such person exists, which would mean an id was invented rather than issued.
+    pub fn get_mut(&mut self, id: PersonId) -> &mut Person {
+        &mut self.members[id.0 as usize]
+    }
+
     /// The living crew.
     pub fn living(&self) -> impl Iterator<Item = &Person> {
         self.members.iter().filter(|person| person.body.is_alive())

@@ -1,48 +1,43 @@
 //! O₂ recovery turns captured CO₂ into O₂ and solid carbon; excess CO₂ is vented.
 //!
-//! Four ledger steps, so the journal shows exactly what happened:
+//! Four changes, so the journal shows exactly what happened:
 //! 1. move the CO₂ it can process from the accumulator into the machine;
 //! 2. react it (CO₂ → C + O₂), leaving the carbon in the machine;
 //! 3. send the O₂ to the cabin;
 //! 4. vent whatever CO₂ is still in the accumulator, as the ISS does when its CO₂
 //!    processor cannot keep up. That oxygen is lost to space.
 
-use super::Process;
+use crate::change::Change;
 use crate::chemistry::{Reaction, Substance};
 use crate::ledger::{Account, Ledger};
 use crate::quantity::{Fraction, Watts};
 use crate::ship::OxygenRecovery;
 use crate::time::TICK;
 
-/// Processes one hour of captured CO₂ and returns the power O₂ recovery drew.
-pub fn run(recovery: &OxygenRecovery, power_share: Fraction, ledger: &mut Ledger) -> Watts {
-    let process = Process::OxygenRecovery;
+/// Processes one hour of captured CO₂ and returns the changes and the power drawn.
+pub fn run(
+    recovery: &OxygenRecovery,
+    power_share: Fraction,
+    ledger: &Ledger,
+) -> (Vec<Change>, Watts) {
     let machine = Account::OxygenRecovery;
+    let reaction = Reaction::BoschNet;
 
     let waiting = ledger.balance(Account::Accumulator, Substance::CO2);
     let processed = waiting.min(recovery.capacity(power_share) * TICK);
-    ledger.transfer(
-        process,
-        Substance::CO2,
-        Account::Accumulator,
-        machine,
-        processed,
-    );
-    ledger.react(process, Reaction::BoschNet, machine, processed);
+    let recovered = processed * reaction.equation().net_coefficient(Substance::O2);
+    let excess = waiting - processed;
 
-    let recovered = ledger.balance(machine, Substance::O2);
-    ledger.transfer(process, Substance::O2, machine, Account::Cabin, recovered);
-
-    let excess = ledger.balance(Account::Accumulator, Substance::CO2);
-    ledger.transfer(
-        process,
-        Substance::CO2,
-        Account::Accumulator,
-        Account::Space,
-        excess,
-    );
-
-    recovery.power_draw(processed, TICK)
+    let changes = [
+        Change::transfer(Substance::CO2, Account::Accumulator, machine, processed),
+        Change::react(reaction, machine, processed),
+        Change::transfer(Substance::O2, machine, Account::Cabin, recovered),
+        Change::transfer(Substance::CO2, Account::Accumulator, Account::Space, excess),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    (changes, recovery.power_draw(processed, TICK))
 }
 
 #[cfg(test)]
@@ -59,11 +54,10 @@ mod tests {
             .open(Account::Accumulator, Substance::CO2, Moles(10.0));
         let cabin_o2_before = world.ledger.balance(Account::Cabin, Substance::O2);
 
-        let power = run(
-            &world.ship.oxygen_recovery,
-            Fraction::ONE,
-            &mut world.ledger,
-        );
+        let (changes, power) = run(&world.ship.oxygen_recovery, Fraction::ONE, &world.ledger);
+        for change in &changes {
+            world.apply(change);
+        }
 
         // Two units × 4 mol/h: 8 mol processed, 2 mol vented.
         let balance = |account, substance| world.ledger.balance(account, substance).0;

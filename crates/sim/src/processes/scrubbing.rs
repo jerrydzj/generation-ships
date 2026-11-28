@@ -1,29 +1,30 @@
 //! The scrubber captures CO₂ from the cabin into the accumulator.
 
-use super::Process;
+use crate::change::Change;
 use crate::chemistry::Substance;
 use crate::ledger::{Account, Ledger};
 use crate::quantity::{Fraction, Watts};
 use crate::ship::{Cabin, Scrubber};
 use crate::time::TICK;
 
-/// Captures one hour of CO₂ and returns the power the scrubber drew.
+/// Captures one hour of CO₂ and returns the changes and the power drawn.
 pub fn run(
     scrubber: &Scrubber,
     cabin: &Cabin,
     power_share: Fraction,
-    ledger: &mut Ledger,
-) -> Watts {
+    ledger: &Ledger,
+) -> (Vec<Change>, Watts) {
     let in_air = ledger.balance(Account::Cabin, Substance::CO2);
     let captured = scrubber.capture(in_air, cabin.volume, power_share, TICK);
-    ledger.transfer(
-        Process::Scrubbing,
+    let changes = Change::transfer(
         Substance::CO2,
         Account::Cabin,
         Account::Accumulator,
         captured,
-    );
-    scrubber.power_draw(power_share)
+    )
+    .into_iter()
+    .collect();
+    (changes, scrubber.power_draw(power_share))
 }
 
 #[cfg(test)]
@@ -36,16 +37,20 @@ mod tests {
     fn cabin_co2_settles_where_capture_equals_exhalation() {
         let mut world = launch_world();
         for _ in 0..24 * 20 {
-            breathing::run(&world.crew, &mut world.ledger);
-            run(
+            for change in breathing::run(&world.crew, &world.ledger) {
+                world.apply(&change);
+            }
+            let (changes, _) = run(
                 &world.ship.scrubber,
                 &world.ship.cabin,
                 Fraction::ONE,
-                &mut world.ledger,
+                &world.ledger,
             );
+            for change in &changes {
+                world.apply(change);
+            }
             let captured = world.ledger.balance(Account::Accumulator, Substance::CO2);
             world.ledger.transfer(
-                Process::Scrubbing,
                 Substance::CO2,
                 Account::Accumulator,
                 Account::Space,

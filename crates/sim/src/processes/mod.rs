@@ -10,9 +10,10 @@
 //! 6. [`physiology`]: bodies respond to the air.
 //! 7. [`repairs`]: assigned crew work on failed units.
 //!
-//! Each process is a plain function whose arguments are exactly the parts of the world it
-//! reads (`&`) and writes (`&mut`). The signature therefore documents the process's
-//! dependencies, and a test can run it on a hand-built miniature world.
+//! Each process is a pure function: its arguments are exactly the parts of the world it
+//! reads, and it returns the changes it makes, which [`crate::Sim::step`] applies. The
+//! signature therefore documents the process's dependencies, and a test can check its
+//! output for a hand-built input.
 
 pub mod breathing;
 pub mod failures;

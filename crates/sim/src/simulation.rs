@@ -1,12 +1,13 @@
 //! The simulation loop.
 
 use crate::body::tolerance;
+use crate::change::Change;
 use crate::event::Event;
 use crate::processes::{
-    breathing, failures, oxygen_recovery, physiology, power, repairs, scrubbing,
+    Process, breathing, failures, oxygen_recovery, physiology, power, repairs, scrubbing,
 };
 use crate::random::Randomness;
-use crate::report::TickReport;
+use crate::report::{Entry, TickReport};
 use crate::scenario::{Scenario, ScenarioError};
 use crate::world::World;
 
@@ -47,48 +48,84 @@ impl Sim {
 
     /// Advances the world by one tick and reports what happened.
     ///
+    /// Each process reads the world and returns changes, which are applied before the
+    /// next process runs.
+    ///
     /// # Panics
     /// In debug builds, if the ledger's conservation audit fails, which would mean a bug.
     pub fn step(&mut self) -> TickReport {
-        let now = self.world.now;
-        let World {
-            ship, crew, ledger, ..
-        } = &mut self.world;
-        let mut events = Vec::new();
-        let co2_band_before = tolerance::co2_band(ship.cabin.atmosphere(ledger).co2);
+        let world = &mut self.world;
+        let now = world.now;
+        let mut record = Record::default();
+        let co2_band_before = tolerance::co2_band(world.air().co2);
 
-        failures::run(ship, &self.randomness, now, &mut events);
-        breathing::run(crew, ledger);
-        let budget = power::allocate(ship);
-        let scrubber_power = scrubbing::run(&ship.scrubber, &ship.cabin, budget.share, ledger);
-        let recovery_power = oxygen_recovery::run(&ship.oxygen_recovery, budget.share, ledger);
+        let changes = failures::run(&world.ship, &self.randomness, now);
+        record.apply(world, Process::Failures, changes);
 
-        let air = ship.cabin.atmosphere(ledger);
+        let changes = breathing::run(&world.crew, &world.ledger);
+        record.apply(world, Process::Breathing, changes);
+
+        let budget = power::allocate(&world.ship);
+        let (changes, scrubber_power) = scrubbing::run(
+            &world.ship.scrubber,
+            &world.ship.cabin,
+            budget.share,
+            &world.ledger,
+        );
+        record.apply(world, Process::Scrubbing, changes);
+
+        let (changes, recovery_power) =
+            oxygen_recovery::run(&world.ship.oxygen_recovery, budget.share, &world.ledger);
+        record.apply(world, Process::OxygenRecovery, changes);
+
+        let air = world.air();
         let co2_band_after = tolerance::co2_band(air.co2);
         if co2_band_after != co2_band_before {
-            events.push(Event::Co2BandChanged {
+            record.events.push(Event::Co2BandChanged {
                 from: co2_band_before,
                 to: co2_band_after,
                 co2: air.co2,
             });
         }
 
-        let living_before = crew.living_count();
-        physiology::run(crew, &air, now, &mut events);
-        if living_before > 0 && crew.living_count() == 0 {
-            events.push(Event::ShipLost);
+        let living_before = world.crew.living_count();
+        let changes = physiology::run(&world.crew, &air, now);
+        record.apply(world, Process::Physiology, changes);
+        if living_before > 0 && world.crew.living_count() == 0 {
+            record.events.push(Event::ShipLost);
         }
-        repairs::run(ship, crew, &mut events);
 
-        debug_assert_eq!(ledger.audit(), Ok(()));
-        let journal = ledger.take_journal();
-        self.world.now = now.next();
+        let changes = repairs::run(&world.ship, &world.crew);
+        record.apply(world, Process::Repairs, changes);
+
+        debug_assert_eq!(world.ledger.audit(), Ok(()));
+        world.now = now.next();
         TickReport {
             tick: now,
-            events,
+            events: record.events,
             power: budget,
             power_used: scrubber_power + recovery_power,
-            journal,
+            journal: record.journal,
+        }
+    }
+}
+
+/// The journal and events of the tick in progress.
+#[derive(Default)]
+struct Record {
+    journal: Vec<Entry>,
+    events: Vec<Event>,
+}
+
+impl Record {
+    /// Applies `changes`, made by `process`, to `world`, keeping each event they cause and
+    /// journaling each change that moves matter.
+    fn apply(&mut self, world: &mut World, process: Process, changes: Vec<Change>) {
+        for change in changes {
+            self.events.extend(world.apply(&change));
+            if change.moves_matter() {
+                self.journal.push(Entry { process, change });
+            }
         }
     }
 }

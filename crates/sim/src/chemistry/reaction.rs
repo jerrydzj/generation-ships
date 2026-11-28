@@ -32,6 +32,19 @@ impl Equation {
         };
         side(self.products) + side(self.reactants) * -1.0
     }
+
+    /// The change in moles of `substance` per unit of extent: positive for a product,
+    /// negative for a reactant, and zero if the equation does not involve it.
+    pub fn net_coefficient(&self, substance: Substance) -> f64 {
+        let total = |terms: &[(Substance, f64)]| -> f64 {
+            terms
+                .iter()
+                .filter(|&&(term, _)| term == substance)
+                .map(|&(_, coefficient)| coefficient)
+                .sum()
+        };
+        total(self.products) - total(self.reactants)
+    }
 }
 
 /// Every reaction the model knows, as a name the journal and trace can record.

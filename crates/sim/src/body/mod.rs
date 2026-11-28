@@ -130,49 +130,6 @@ impl Body {
             Status::Impaired
         }
     }
-
-    /// Updates blood, capacity and exposure after breathing `air` for `duration`.
-    ///
-    /// Returns the cause of death if the exposure has become lethal; the caller records
-    /// the death with [`Body::die`]. If both conditions are lethal at once, the one that
-    /// has lasted longer is the cause.
-    pub fn respond_to(&mut self, air: &Atmosphere, duration: Hours) -> Option<CauseOfDeath> {
-        self.blood = respiration::arterial_blood(air);
-        self.capacity = tolerance::capacity(self.blood.saturation, air.co2);
-
-        let accumulate = |so_far: Hours, lethal: bool| {
-            if lethal {
-                so_far + duration
-            } else {
-                Hours::ZERO
-            }
-        };
-        self.exposure.severe_hypoxemia = accumulate(
-            self.exposure.severe_hypoxemia,
-            tolerance::is_lethal_saturation(self.blood.saturation),
-        );
-        self.exposure.lethal_co2 =
-            accumulate(self.exposure.lethal_co2, tolerance::is_lethal_co2(air.co2));
-
-        let Exposure {
-            severe_hypoxemia,
-            lethal_co2,
-        } = self.exposure;
-        let longest = severe_hypoxemia.max(lethal_co2);
-        if longest < tolerance::LETHAL_EXPOSURE {
-            None
-        } else if severe_hypoxemia >= lethal_co2 {
-            Some(CauseOfDeath::Hypoxemia)
-        } else {
-            Some(CauseOfDeath::Hypercapnia)
-        }
-    }
-
-    /// Records death from `cause` at `at`.
-    pub fn die(&mut self, cause: CauseOfDeath, at: Tick) {
-        self.vital = Vital::Dead { cause, at };
-        self.capacity = Fraction::ZERO;
-    }
 }
 
 #[cfg(test)]
@@ -192,25 +149,5 @@ mod tests {
     fn sea_level_air_leaves_a_body_unimpaired() {
         let body = Body::new(&air(21.2, 0.04));
         assert_eq!(body.status(), Status::Unimpaired);
-    }
-
-    #[test]
-    fn one_hour_of_lethal_hypoxemia_kills() {
-        let mut body = Body::new(&air(21.2, 0.04));
-        let thin_air = air(9.0, 0.04);
-        assert_eq!(body.respond_to(&thin_air, Hours(0.5)), None);
-        assert_eq!(body.status(), Status::Unconscious);
-        assert_eq!(
-            body.respond_to(&thin_air, Hours(0.5)),
-            Some(CauseOfDeath::Hypoxemia)
-        );
-    }
-
-    #[test]
-    fn exposure_resets_when_the_air_recovers() {
-        let mut body = Body::new(&air(21.2, 0.04));
-        body.respond_to(&air(21.2, 12.0), Hours(0.5));
-        body.respond_to(&air(21.2, 0.04), Hours(0.5));
-        assert_eq!(body.respond_to(&air(21.2, 12.0), Hours(0.5)), None);
     }
 }

@@ -3,42 +3,44 @@
 //! Rates come from [`crate::body::metabolism`]. If the cabin holds less O₂ than a person
 //! needs this hour, they take what is there and give off proportionally less CO₂.
 
-use super::Process;
 use crate::body::metabolism;
+use crate::change::Change;
 use crate::chemistry::Substance;
 use crate::crew::Crew;
 use crate::ledger::{Account, Ledger};
 use crate::time::TICK;
 
-/// Moves one hour of gas exchange between the cabin and each living body.
-pub fn run(crew: &Crew, ledger: &mut Ledger) {
+/// One hour of gas exchange between the cabin and each living body.
+pub fn run(crew: &Crew, ledger: &Ledger) -> Vec<Change> {
     let needed = metabolism::o2_consumption() * TICK;
     let exhaled_at_full_intake = metabolism::co2_production() * TICK;
+    let mut o2_left = ledger.balance(Account::Cabin, Substance::O2);
+    let mut changes = Vec::new();
     for person in crew.living() {
         let body = Account::Body(person.id);
-        let inhaled = needed.min(ledger.balance(Account::Cabin, Substance::O2));
+        let inhaled = needed.min(o2_left);
+        o2_left -= inhaled;
         let exhaled = exhaled_at_full_intake * (inhaled / needed);
-        ledger.transfer(
-            Process::Breathing,
+        changes.extend(Change::transfer(
             Substance::O2,
             Account::Cabin,
             body,
             inhaled,
-        );
-        ledger.transfer(
-            Process::Breathing,
+        ));
+        changes.extend(Change::transfer(
             Substance::CO2,
             body,
             Account::Cabin,
             exhaled,
-        );
+        ));
     }
+    changes
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::body::CauseOfDeath;
+    use crate::body::{CauseOfDeath, Vital};
     use crate::quantity::Kilograms;
     use crate::test_support::{assert_close, launch_world};
     use crate::time::Tick;
@@ -57,7 +59,9 @@ mod tests {
             cabin_mass(&world.ledger, Substance::CO2),
         );
         for _ in 0..24 {
-            run(&world.crew, &mut world.ledger);
+            for change in run(&world.crew, &world.ledger) {
+                world.apply(&change);
+            }
         }
         let o2_used = o2_before - cabin_mass(&world.ledger, Substance::O2);
         let co2_added = cabin_mass(&world.ledger, Substance::CO2) - co2_before;
@@ -69,9 +73,11 @@ mod tests {
     fn the_dead_do_not_breathe() {
         let mut world = launch_world();
         for person in &mut world.crew.members {
-            person.body.die(CauseOfDeath::Hypoxemia, Tick::LAUNCH);
+            person.body.vital = Vital::Dead {
+                cause: CauseOfDeath::Hypoxemia,
+                at: Tick::LAUNCH,
+            };
         }
-        run(&world.crew, &mut world.ledger);
-        assert_eq!(world.ledger.take_journal(), Vec::new());
+        assert_eq!(run(&world.crew, &world.ledger), Vec::new());
     }
 }

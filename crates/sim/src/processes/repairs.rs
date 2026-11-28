@@ -5,45 +5,46 @@
 //! performance of repair work. With an 8-hour workday (duty fraction 1/3), a person at
 //! full performance finishes an 8-hour repair in one day; at half performance, in two.
 
+use crate::change::Change;
 use crate::crew::Crew;
-use crate::event::Event;
 use crate::quantity::Fraction;
 use crate::ship::{Service, Ship, Subsystem, UnitRef};
 use crate::time::TICK;
 
-/// Applies one hour of repair work and reports finished repairs.
-pub fn run(ship: &mut Ship, crew: &Crew, events: &mut Vec<Event>) {
+/// One hour of repair work on every failed unit that has a worker.
+pub fn run(ship: &Ship, crew: &Crew) -> Vec<Change> {
     let duty = crew.schedule.duty_fraction();
+    let mut changes = Vec::new();
     for subsystem in Subsystem::ALL {
-        let bank = ship.units_mut(subsystem);
-        let Service::Repairable { work: required } = bank.spec.service else {
+        let bank = ship.units(subsystem);
+        if bank.spec.service == Service::Sealed {
             continue;
-        };
+        }
         let mut workers = crew.living().filter(|person| {
             person.assignment == Some(subsystem) && person.performance(subsystem) > Fraction::ZERO
         });
-        for (index, unit) in (0_u32..).zip(bank.units.iter_mut()) {
+        for (index, unit) in (0_u32..).zip(&bank.units) {
             if unit.is_working() {
                 continue;
             }
             let Some(worker) = workers.next() else {
                 break;
             };
-            let work = TICK * (duty * worker.performance(subsystem).value());
-            if unit.add_repair_work(work, required) {
-                events.push(Event::UnitRepaired {
-                    unit: UnitRef { subsystem, index },
-                    by: worker.id,
-                });
-            }
+            changes.push(Change::Repair {
+                unit: UnitRef { subsystem, index },
+                by: worker.id,
+                work: TICK * (duty * worker.performance(subsystem).value()),
+            });
         }
     }
+    changes
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::crew::PersonId;
+    use crate::event::Event;
     use crate::test_support::launch_world;
     use crate::world::World;
 
@@ -51,8 +52,10 @@ mod tests {
     fn hours_to_repair(world: &mut World, subsystem: Subsystem) -> Option<u32> {
         world.ship.units_mut(subsystem).units[0].fail();
         for hour in 1..=1000 {
-            let mut events = Vec::new();
-            run(&mut world.ship, &world.crew, &mut events);
+            let events: Vec<Event> = run(&world.ship, &world.crew)
+                .iter()
+                .filter_map(|change| world.apply(change))
+                .collect();
             if !events.is_empty() {
                 return Some(hour);
             }
@@ -94,7 +97,9 @@ mod tests {
         world.ship.scrubber.units.units[0].fail();
         let mut events = Vec::new();
         for _ in 0..1000 {
-            run(&mut world.ship, &world.crew, &mut events);
+            for change in run(&world.ship, &world.crew) {
+                events.extend(world.apply(&change));
+            }
         }
         // Amara (person 0) is unconscious, so Dalia (person 3) does the repair.
         assert_eq!(

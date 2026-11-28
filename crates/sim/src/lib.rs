@@ -8,10 +8,11 @@
 //!
 //! ## How a tick works
 //!
-//! [`Sim::step`] runs the [`processes`] in a fixed order. Each process is a plain function
-//! whose arguments are exactly the parts of the world it reads and writes. Matter changes
-//! hands only through the [`ledger`], which records every transfer and reaction, so
-//! every tick's journal is a complete account of where every mole went.
+//! [`Sim::step`] runs the [`processes`] in a fixed order. Each process is a pure function:
+//! it reads the parts of the world it needs and returns a list of [`change::Change`]s,
+//! which [`World::apply`] makes before the next process runs. Matter moves only through
+//! transfers and balanced reactions, so every tick's journal is a complete account of
+//! where every mole went.
 //!
 //! ## Module map
 //!
@@ -19,11 +20,12 @@
 //! |---|---|
 //! | Foundations | [`quantity`], [`time`], [`physics`], [`chemistry`], [`random`] |
 //! | What exists | [`ship`] (cabin and machines), [`crew`] (people), [`body`] (physiology) |
-//! | Bookkeeping | [`ledger`] |
+//! | Bookkeeping | [`ledger`], [`change`] |
 //! | What happens each hour | [`processes`] |
 //! | Inputs and outputs | [`scenario`], [`world`], [`report`], [`event`] |
 
 pub mod body;
+pub mod change;
 pub mod chemistry;
 pub mod crew;
 pub mod event;
