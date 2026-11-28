@@ -16,7 +16,7 @@ pub fn run(crew: &Crew, cabin: &Cabin) -> Vec<Change> {
     let needed = biology::o2_consumption() * TICK;
     let exhaled_at_full_intake = biology::co2_production() * TICK;
     let mut o2_left = cabin.air.get(Substance::O2);
-    let mut changes = Vec::new();
+    let mut changes = Vec::with_capacity(2 * crew.members.len());
     for person in crew.living() {
         let body = Place::Body(person.id);
         let inhaled = needed.min(o2_left);

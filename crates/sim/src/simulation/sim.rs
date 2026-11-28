@@ -48,7 +48,7 @@ impl Sim {
     pub fn step(&mut self) -> TickReport {
         let world = &mut self.world;
         let now = world.now;
-        let mut record = Record::default();
+        let mut record = Record::for_crew_of(world.crew.members.len());
         let co2_band_before = biology::co2_band(world.ship.cabin.atmosphere().co2);
 
         let changes = failures::run(&world.ship, &self.randomness, now);
@@ -102,13 +102,23 @@ impl Sim {
 }
 
 /// The journal and events of the tick in progress.
-#[derive(Default)]
 struct Record {
     journal: Vec<Entry>,
     events: Vec<Event>,
 }
 
 impl Record {
+    /// An empty record with room for a typical tick of a crew of `size`: two breaths and
+    /// one bodily response per person, plus a few changes from the machines. Reserving
+    /// this once avoids growing the journal several times every tick.
+    fn for_crew_of(size: usize) -> Self {
+        const MACHINE_CHANGES: usize = 8;
+        Self {
+            journal: Vec::with_capacity(3 * size + MACHINE_CHANGES),
+            events: Vec::new(),
+        }
+    }
+
     /// Applies `changes`, made by `process`, to `world`, journaling each change and
     /// keeping each event they cause.
     fn apply(&mut self, world: &mut World, process: Process, changes: Vec<Change>) {
