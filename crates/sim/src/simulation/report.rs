@@ -7,7 +7,9 @@ use crate::foundation::units::Watts;
 use crate::processes::power::PowerBudget;
 use crate::state::change::{Change, Event};
 
-/// Names a process, so journal entries can say which process made them.
+/// Names each process that changes the world, so journal entries can say which one made
+/// them. Power allocation changes nothing (see [`crate::processes::power`]), so it has
+/// no name here.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Process {
@@ -15,8 +17,6 @@ pub enum Process {
     Failures,
     /// See [`crate::processes::breathing`].
     Breathing,
-    /// See [`crate::processes::power`].
-    Power,
     /// See [`crate::processes::scrubbing`].
     Scrubbing,
     /// See [`crate::processes::oxygen_recovery`].

@@ -244,14 +244,6 @@ impl Div<Hours> for Joules {
     }
 }
 
-/// Power × time = energy.
-impl Mul<Hours> for Watts {
-    type Output = Joules;
-    fn mul(self, rhs: Hours) -> Joules {
-        Joules(self.0 * rhs.seconds())
-    }
-}
-
 /// Mass ÷ molar mass = amount. (Kilograms are converted to grams first.)
 impl Div<GramsPerMole> for Kilograms {
     type Output = Moles;
@@ -336,7 +328,6 @@ mod tests {
         assert_eq!(MolesPerHour(2.0) * Hours(3.0), Moles(6.0));
         assert_eq!(JoulesPerMole(10.0) * Moles(3.0), Joules(30.0));
         assert_eq!(Joules(3600.0) / Hours(1.0), Watts(1.0));
-        assert_eq!(Watts(1.0) * Hours(1.0), Joules(3600.0));
     }
 
     #[test]
