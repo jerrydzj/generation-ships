@@ -23,10 +23,10 @@ pub mod power;
 pub mod repairs;
 pub mod scrubbing;
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 /// Names a process, so journal entries can say which process made them.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Process {
     /// See [`failures`].

@@ -30,7 +30,7 @@ pub fn header(scenario: &Scenario, world: &World, seed: u64) -> String {
 
 /// A one-line summary of the ship's state. `report` is the tick that just ran, if any.
 pub fn status_line(world: &World, report: Option<&TickReport>) -> String {
-    let air = world.air();
+    let air = world.ship.cabin.atmosphere();
     let living: Vec<&Person> = world.crew.living().collect();
     let lowest = |value: fn(&Person) -> Fraction, precision: usize| {
         living
@@ -118,7 +118,7 @@ pub fn event_lines(world: &World, report: &TickReport) -> Vec<String> {
 /// The closing summary: how the voyage ended and where the oxygen went since `launch`.
 pub fn summary(launch: &World, world: &World) -> String {
     let mut out = String::from("\n");
-    if world.is_lost() {
+    if world.crew.living_count() == 0 {
         let _ = writeln!(
             out,
             "Ship lost at {}, {} hours after launch.",
@@ -181,7 +181,7 @@ pub fn summary(launch: &World, world: &World) -> String {
     );
 
     let now = world.atoms();
-    let drift: Vec<String> = [Element::C, Element::N, Element::O]
+    let drift: Vec<String> = Element::ALL
         .iter()
         .map(|&element| {
             format!(
@@ -224,7 +224,7 @@ fn names(world: &World, people: &[PersonId]) -> (String, &'static str) {
 /// Why a person's capacity is below full, for example `" (SpO₂ below 90%: 89.99%)"`.
 fn reasons(world: &World, person: PersonId) -> String {
     let body = &world.crew.get(person).body;
-    let co2 = world.air().co2;
+    let co2 = world.ship.cabin.atmosphere().co2;
     let mut why = Vec::new();
     if body.blood.saturation.value() < SATURATION_RAMP.full {
         // Truncate rather than round, so a value just under 90% never prints as "90.00%".

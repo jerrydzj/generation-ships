@@ -11,7 +11,7 @@ pub mod tolerance;
 
 use std::fmt;
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 pub use respiration::Blood;
 
@@ -21,7 +21,7 @@ use crate::ship::Atmosphere;
 use crate::time::Tick;
 
 /// Why a person died.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CauseOfDeath {
     /// Too little oxygen in the blood for too long.
@@ -55,7 +55,7 @@ pub enum Vital {
 }
 
 /// A person's condition, derived from their capacity.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Status {
     /// Full capacity.

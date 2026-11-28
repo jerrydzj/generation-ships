@@ -5,13 +5,13 @@
 
 use std::fmt;
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 use crate::chemistry::{Atoms, Element, Substance};
 use crate::crew::{Crew, PersonId};
 use crate::matter::Inventory;
 use crate::quantity::Moles;
-use crate::ship::{Atmosphere, Ship};
+use crate::ship::Ship;
 use crate::time::Tick;
 
 /// Everything that exists, at the start of tick `now`.
@@ -30,7 +30,7 @@ pub struct World {
 }
 
 /// A place where matter can be.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Place {
     /// The cabin air.
@@ -78,16 +78,6 @@ pub(crate) const OVERDRAFT_TOLERANCE: Moles = Moles(1e-9);
 const AUDIT_RELATIVE_TOLERANCE: f64 = 1e-9;
 
 impl World {
-    /// The cabin air right now.
-    pub fn air(&self) -> Atmosphere {
-        self.ship.cabin.atmosphere()
-    }
-
-    /// Whether everyone aboard has died.
-    pub fn is_lost(&self) -> bool {
-        self.crew.living_count() == 0
-    }
-
     /// Every place that can hold matter, with its inventory, in a fixed order.
     pub fn places(&self) -> impl Iterator<Item = (Place, &Inventory)> {
         [
@@ -103,20 +93,6 @@ impl World {
                 .map(|person| (Place::Body(person.id), &person.body.contents)),
         )
         .chain([(Place::Space, &self.space)])
-    }
-
-    /// The inventory of `place`.
-    ///
-    /// # Panics
-    /// If `place` is the body of a person who does not exist.
-    pub fn contents(&self, place: Place) -> &Inventory {
-        match place {
-            Place::Cabin => &self.ship.cabin.air,
-            Place::Accumulator => &self.ship.accumulator,
-            Place::OxygenRecovery => &self.ship.oxygen_recovery.contents,
-            Place::Body(person) => &self.crew.get(person).body.contents,
-            Place::Space => &self.space,
-        }
     }
 
     /// The inventory of `place`, for changing it.

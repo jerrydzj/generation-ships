@@ -11,13 +11,13 @@
 
 use std::fmt;
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 use super::Subsystem;
 use crate::quantity::Hours;
 
 /// Identifies one unit: which subsystem it belongs to and its position in that bank.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct UnitRef {
     /// The subsystem the unit belongs to.
     pub subsystem: Subsystem,
@@ -38,26 +38,6 @@ impl fmt::Display for UnitRef {
     }
 }
 
-/// How a unit fails.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
-pub enum FailureModel {
-    /// A constant failure rate: each hour carries the same chance of failure regardless of
-    /// age, so lifetimes follow an exponential distribution with mean `mtbf`.
-    Exponential {
-        /// Mean time between failures. Infinity means the unit never fails.
-        mtbf: Hours,
-    },
-}
-
-impl FailureModel {
-    /// The probability that a working unit fails within `duration`.
-    pub fn probability_within(self, duration: Hours) -> f64 {
-        match self {
-            Self::Exponential { mtbf } => 1.0 - (-(duration / mtbf)).exp(),
-        }
-    }
-}
-
 /// Whether the crew can repair a unit.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub enum Service {
@@ -73,46 +53,34 @@ pub enum Service {
 /// The design of a bank's units.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct UnitSpec {
-    /// How units fail.
-    pub failure: FailureModel,
+    /// Mean time between failures. Infinity means the unit never fails.
+    pub mtbf: Hours,
     /// Whether and how units are repaired.
     pub service: Service,
 }
 
-/// The state of one unit.
+/// One replaceable unit.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
-#[serde(tag = "state", rename_all = "snake_case")]
-pub enum UnitState {
+#[serde(rename_all = "snake_case")]
+pub enum Unit {
     /// Running normally.
     Working,
-    /// Out of service. `repair_done` is the repair work completed so far.
+    /// Out of service.
     Failed {
         /// Repair work completed so far.
         repair_done: Hours,
     },
 }
 
-/// One replaceable unit.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
-pub struct Unit {
-    /// Working or failed.
-    pub state: UnitState,
-}
-
 impl Unit {
-    /// A new, working unit.
-    pub const WORKING: Self = Self {
-        state: UnitState::Working,
-    };
-
     /// Whether the unit is running.
     pub fn is_working(self) -> bool {
-        self.state == UnitState::Working
+        self == Self::Working
     }
 
     /// Takes the unit out of service with no repair work done.
     pub fn fail(&mut self) {
-        self.state = UnitState::Failed {
+        *self = Self::Failed {
             repair_done: Hours::ZERO,
         };
     }
@@ -124,12 +92,12 @@ impl Unit {
     /// 24 × (1/3 hour) completes an 8-hour repair instead of falling short by 10⁻¹⁵ h.
     pub fn add_repair_work(&mut self, work: Hours, required: Hours) -> bool {
         const ROUNDING_TOLERANCE: Hours = Hours(1e-9);
-        let UnitState::Failed { repair_done } = &mut self.state else {
+        let Self::Failed { repair_done } = self else {
             return false;
         };
         *repair_done += work;
         if *repair_done + ROUNDING_TOLERANCE >= required {
-            self.state = UnitState::Working;
+            *self = Self::Working;
             true
         } else {
             false
@@ -151,7 +119,7 @@ impl UnitBank {
     pub fn new(count: u32, spec: UnitSpec) -> Self {
         Self {
             spec,
-            units: vec![Unit::WORKING; count as usize],
+            units: vec![Unit::Working; count as usize],
         }
     }
 
@@ -174,23 +142,10 @@ impl UnitBank {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::assert_close;
-
-    #[test]
-    fn hourly_failure_probability_follows_from_mtbf() {
-        let model = FailureModel::Exponential {
-            mtbf: Hours(8760.0),
-        };
-        assert_close(model.probability_within(Hours(1.0)), 1.0 / 8760.0, 1e-8);
-        let never = FailureModel::Exponential {
-            mtbf: Hours(f64::INFINITY),
-        };
-        assert_close(never.probability_within(Hours(1.0)), 0.0, 0.0);
-    }
 
     #[test]
     fn a_unit_returns_to_service_once_enough_work_is_done() {
-        let mut unit = Unit::WORKING;
+        let mut unit = Unit::Working;
         unit.fail();
         assert!(!unit.add_repair_work(Hours(5.0), Hours(8.0)));
         assert!(unit.add_repair_work(Hours(3.0), Hours(8.0)));

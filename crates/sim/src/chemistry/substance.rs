@@ -2,17 +2,15 @@
 
 use std::ops::{Add, Mul};
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 use crate::quantity::{GramsPerMole, Kilograms, Moles};
 
 /// A chemical element.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Element {
     /// Carbon.
     C,
-    /// Hydrogen. No slice 1 substance contains it yet; water will.
-    H,
     /// Nitrogen.
     N,
     /// Oxygen.
@@ -21,7 +19,7 @@ pub enum Element {
 
 impl Element {
     /// Every element, in a fixed order.
-    pub const ALL: [Self; 4] = [Self::C, Self::H, Self::N, Self::O];
+    pub const ALL: [Self; 3] = [Self::C, Self::N, Self::O];
     /// How many elements there are.
     pub const COUNT: usize = Self::ALL.len();
 
@@ -29,7 +27,6 @@ impl Element {
     pub fn atomic_weight(self) -> f64 {
         match self {
             Self::C => 12.011,
-            Self::H => 1.008,
             Self::N => 14.007,
             Self::O => 15.999,
         }
@@ -43,7 +40,7 @@ impl Element {
 
 /// A substance the simulation tracks, named by its chemical formula.
 #[allow(clippy::upper_case_acronyms)] // Chemical formulas read better than spelled-out names.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub enum Substance {
     /// Oxygen gas.
     O2,

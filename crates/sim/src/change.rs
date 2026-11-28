@@ -191,16 +191,19 @@ mod tests {
     #[test]
     fn transfers_move_matter() {
         let mut world = launch_world();
-        let cabin_co2 = world.contents(Place::Cabin).get(Substance::CO2);
+        let cabin_co2 = world.ship.cabin.air.get(Substance::CO2);
         world.apply(&transfer(
             Substance::CO2,
             Place::Cabin,
             Place::Accumulator,
             4.0,
         ));
-        let co2 = |place| world.contents(place).get(Substance::CO2);
-        assert_close(co2(Place::Cabin).0, cabin_co2.0 - 4.0, 1e-12);
-        assert_eq!(co2(Place::Accumulator), Moles(4.0));
+        assert_close(
+            world.ship.cabin.air.get(Substance::CO2).0,
+            cabin_co2.0 - 4.0,
+            1e-12,
+        );
+        assert_eq!(world.ship.accumulator.get(Substance::CO2), Moles(4.0));
         assert_eq!(world.audit(), Ok(()));
     }
 
@@ -210,7 +213,7 @@ mod tests {
         let oxygen_atoms = world.atoms().get(Element::O);
         let reaction = Change::react(Reaction::BoschNet, Place::Cabin, Moles(3.0));
         world.apply(&reaction.expect("a nonzero extent"));
-        assert_eq!(world.contents(Place::Cabin).get(Substance::C), Moles(3.0));
+        assert_eq!(world.ship.cabin.air.get(Substance::C), Moles(3.0));
         assert_close(world.atoms().get(Element::O), oxygen_atoms, 1e-9);
         assert_eq!(world.audit(), Ok(()));
     }
@@ -220,7 +223,10 @@ mod tests {
         let mut world = launch_world();
         let body = Place::Body(PersonId(0));
         world.apply(&transfer(Substance::CO2, body, Place::Cabin, 1.0));
-        assert_eq!(world.contents(body).get(Substance::CO2), Moles(-1.0));
+        assert_eq!(
+            world.crew.members[0].body.contents.get(Substance::CO2),
+            Moles(-1.0)
+        );
         assert_eq!(world.audit(), Ok(()));
     }
 

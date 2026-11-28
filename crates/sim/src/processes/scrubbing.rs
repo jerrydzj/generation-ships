@@ -42,7 +42,7 @@ mod tests {
         }
         // At equilibrium, capture (airflow × CO₂ per m³) equals six people's exhalation,
         // which puts cabin CO₂ at production × RT / airflow ≈ 0.21 kPa.
-        assert_close(world.air().co2.0, 0.209, 0.01);
+        assert_close(world.ship.cabin.atmosphere().co2.0, 0.209, 0.01);
     }
 
     #[test]

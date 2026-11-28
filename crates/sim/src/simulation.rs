@@ -19,7 +19,6 @@ use crate::world::World;
 #[derive(Clone, Debug)]
 pub struct Sim {
     world: World,
-    seed: u64,
     randomness: Randomness,
 }
 
@@ -31,7 +30,6 @@ impl Sim {
     pub fn new(scenario: &Scenario, seed: u64) -> Result<Self, ScenarioError> {
         Ok(Self {
             world: scenario.build()?,
-            seed,
             randomness: Randomness::new(seed),
         })
     }
@@ -39,11 +37,6 @@ impl Sim {
     /// The current state. Frontends read it; only [`Sim::step`] changes it.
     pub fn world(&self) -> &World {
         &self.world
-    }
-
-    /// The seed this run was started with.
-    pub fn seed(&self) -> u64 {
-        self.seed
     }
 
     /// Advances the world by one tick and reports what happened.
@@ -57,7 +50,7 @@ impl Sim {
         let world = &mut self.world;
         let now = world.now;
         let mut record = Record::default();
-        let co2_band_before = tolerance::co2_band(world.air().co2);
+        let co2_band_before = tolerance::co2_band(world.ship.cabin.atmosphere().co2);
 
         let changes = failures::run(&world.ship, &self.randomness, now);
         record.apply(world, Process::Failures, changes);
@@ -77,7 +70,7 @@ impl Sim {
         );
         record.apply(world, Process::OxygenRecovery, changes);
 
-        let air = world.air();
+        let air = world.ship.cabin.atmosphere();
         let co2_band_after = tolerance::co2_band(air.co2);
         if co2_band_after != co2_band_before {
             record.events.push(Event::Co2BandChanged {

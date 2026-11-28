@@ -81,7 +81,7 @@ impl TraceWriter {
             power: report.power,
             power_used: report.power_used,
             journal: &report.journal,
-            air: world.air(),
+            air: world.ship.cabin.atmosphere(),
             crew: world
                 .crew
                 .members

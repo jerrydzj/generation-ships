@@ -75,7 +75,7 @@ fn voyage(scenario: &Scenario, seed: u64, max_days: u64) -> Outcome {
     let mut sim = Sim::new(scenario, seed).expect("scenario was validated before the batch");
     let mut unit_failures = 0;
     let mut day_lost = None;
-    while !sim.world().is_lost() && sim.world().now.day() < max_days {
+    while sim.world().crew.living_count() > 0 && sim.world().now.day() < max_days {
         let report = sim.step();
         unit_failures += report
             .events

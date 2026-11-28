@@ -12,7 +12,7 @@ mod person;
 
 use std::fmt;
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 pub use person::Person;
 
@@ -20,7 +20,7 @@ use crate::quantity::Hours;
 use crate::time::DAY;
 
 /// Identifies a person. Ids are never reused: the dead stay in the roster.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(transparent)]
 pub struct PersonId(pub u32);
 
@@ -30,28 +30,13 @@ impl fmt::Display for PersonId {
     }
 }
 
-/// How much of each day the crew spends on assigned work.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
-pub struct WorkSchedule {
-    /// Hours of assigned work per day.
-    pub hours_per_day: Hours,
-}
-
-impl WorkSchedule {
-    /// The share of each hour spent working, averaged over the day. Slice 1 has no shifts,
-    /// so 8 hours a day becomes one third of every hour.
-    pub fn duty_fraction(self) -> f64 {
-        self.hours_per_day / DAY
-    }
-}
-
 /// Everyone aboard.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Crew {
     /// The people, indexed by [`PersonId`].
     pub members: Vec<Person>,
-    /// The work schedule everyone follows.
-    pub schedule: WorkSchedule,
+    /// Hours of assigned work per day, the same for everyone.
+    pub work_hours_per_day: Hours,
 }
 
 impl Crew {
@@ -79,5 +64,11 @@ impl Crew {
     /// How many people are alive.
     pub fn living_count(&self) -> usize {
         self.living().count()
+    }
+
+    /// The share of each hour spent on assigned work, averaged over the day. Slice 1 has no
+    /// shifts, so 8 hours a day becomes one third of every hour.
+    pub fn duty_fraction(&self) -> f64 {
+        self.work_hours_per_day / DAY
     }
 }

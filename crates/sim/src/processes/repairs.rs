@@ -13,7 +13,7 @@ use crate::time::TICK;
 
 /// One hour of repair work on every failed unit that has a worker.
 pub fn run(ship: &Ship, crew: &Crew) -> Vec<Change> {
-    let duty = crew.schedule.duty_fraction();
+    let duty = crew.duty_fraction();
     let mut changes = Vec::new();
     for subsystem in Subsystem::ALL {
         let bank = ship.units(subsystem);

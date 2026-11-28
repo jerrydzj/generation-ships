@@ -18,12 +18,12 @@ pub use cabin::{Atmosphere, Cabin};
 pub use oxygen_recovery::OxygenRecovery;
 pub use reactor::Reactor;
 pub use scrubber::Scrubber;
-pub use unit::{FailureModel, Service, Unit, UnitBank, UnitRef, UnitSpec, UnitState};
+pub use unit::{Service, Unit, UnitBank, UnitRef, UnitSpec};
 
 use crate::matter::Inventory;
 
 /// The ship's subsystems.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Subsystem {
     /// The fission reactor that supplies electricity.

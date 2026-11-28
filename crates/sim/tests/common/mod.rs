@@ -25,7 +25,7 @@ pub fn first_launch_without_failures() -> Scenario {
 pub fn run_voyage(scenario: &Scenario, seed: u64, max_days: u64) -> (Sim, Vec<TickReport>) {
     let mut sim = Sim::new(scenario, seed).expect("valid scenario");
     let mut reports = Vec::new();
-    while !sim.world().is_lost() && sim.world().now.day() < max_days {
+    while sim.world().crew.living_count() > 0 && sim.world().now.day() < max_days {
         reports.push(sim.step());
     }
     (sim, reports)

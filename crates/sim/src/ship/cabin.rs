@@ -2,7 +2,7 @@
 //!
 //! The cabin holds its air as amounts of each gas and turns them into pressures.
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 use crate::chemistry::Substance;
 use crate::matter::Inventory;
@@ -26,7 +26,7 @@ pub struct Cabin {
 /// proportion to its share of the molecules (Dalton's law). Bodies respond to partial
 /// pressure, because gas crosses from the lungs into the blood by diffusion, which is
 /// driven by differences in partial pressure.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct Atmosphere {
     /// Oxygen partial pressure.
     pub o2: Kilopascals,

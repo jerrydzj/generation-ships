@@ -1,6 +1,6 @@
 //! Balanced chemical equations.
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 use super::substance::{Atoms, Substance};
 use crate::quantity::Moles;
@@ -12,8 +12,6 @@ use crate::quantity::Moles;
 /// of each product.
 #[derive(Debug)]
 pub struct Equation {
-    /// A human-readable form of the equation.
-    pub text: &'static str,
     /// Substances consumed, with their coefficients.
     pub reactants: &'static [(Substance, f64)],
     /// Substances produced, with their coefficients.
@@ -52,7 +50,7 @@ impl Equation {
 pub const ELECTRONS_PER_O2: f64 = 4.0;
 
 /// Every reaction the model knows, as a name the journal and trace can record.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Reaction {
     /// The net effect of a Bosch reactor plus water electrolysis: CO₂ → C + O₂.
@@ -76,8 +74,8 @@ impl Reaction {
     }
 }
 
+/// CO₂ → C + O₂.
 static BOSCH_NET: Equation = Equation {
-    text: "CO₂ → C + O₂",
     reactants: &[(Substance::CO2, 1.0)],
     products: &[(Substance::C, 1.0), (Substance::O2, 1.0)],
 };

@@ -65,10 +65,14 @@ mod tests {
         }
 
         // Two units × 4 mol/h: 8 mol processed, 2 mol vented.
-        let amount = |place, substance| world.contents(place).get(substance).0;
-        assert_close(amount(Place::OxygenRecovery, Substance::C), 8.0, 1e-12);
-        assert_close(amount(Place::Space, Substance::CO2), 2.0, 1e-12);
-        assert_close(amount(Place::Accumulator, Substance::CO2), 0.0, 1e-12);
+        let ship = &world.ship;
+        assert_close(
+            ship.oxygen_recovery.contents.get(Substance::C).0,
+            8.0,
+            1e-12,
+        );
+        assert_close(world.space.get(Substance::CO2).0, 2.0, 1e-12);
+        assert_close(ship.accumulator.get(Substance::CO2).0, 0.0, 1e-12);
         let cabin_o2_gain = world.ship.cabin.air.get(Substance::O2) - cabin_o2_before;
         assert_close(cabin_o2_gain.0, 8.0, 1e-9);
         // 8 mol × 733.3 kJ/mol over one hour ≈ 1.63 kW.

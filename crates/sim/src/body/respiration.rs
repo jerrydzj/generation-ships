@@ -76,6 +76,7 @@ pub fn saturation(arterial_o2: Kilopascals) -> Fraction {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::quantity::MMHG_PER_KPA;
     use crate::test_support::assert_close;
 
     fn sea_level() -> Atmosphere {
@@ -97,13 +98,13 @@ mod tests {
     #[test]
     fn saturation_is_half_at_the_textbook_p50() {
         // P50, the pressure at 50% saturation, is about 26.9 mmHg for human blood.
-        let half = saturation(Kilopascals::from_mmhg(26.86));
+        let half = saturation(Kilopascals(26.86 / MMHG_PER_KPA));
         assert_close(half.value(), 0.5, 0.002);
     }
 
     #[test]
     fn saturation_is_90_percent_near_60_mmhg() {
-        let s = saturation(Kilopascals::from_mmhg(60.0));
+        let s = saturation(Kilopascals(60.0 / MMHG_PER_KPA));
         assert_close(s.value(), 0.906, 0.002);
     }
 }

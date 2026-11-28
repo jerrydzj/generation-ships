@@ -22,8 +22,6 @@ macro_rules! quantity {
         impl $name {
             /// Zero of this quantity.
             pub const ZERO: Self = Self(0.0);
-            /// The unit symbol shown by `Display`.
-            pub const SYMBOL: &'static str = $symbol;
 
             /// The smaller of two values.
             #[must_use]
@@ -196,11 +194,6 @@ impl Kilopascals {
     /// This pressure in millimeters of mercury.
     pub fn mmhg(self) -> f64 {
         self.0 * MMHG_PER_KPA
-    }
-
-    /// The pressure equal to `mmhg` millimeters of mercury.
-    pub fn from_mmhg(mmhg: f64) -> Self {
-        Self(mmhg / MMHG_PER_KPA)
     }
 }
 

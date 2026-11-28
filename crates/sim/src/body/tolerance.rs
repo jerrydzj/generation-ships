@@ -21,7 +21,7 @@
 
 use std::fmt;
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 use crate::quantity::{Fraction, Hours, Kilopascals};
 
@@ -81,7 +81,7 @@ pub fn is_lethal_co2(co2: Kilopascals) -> bool {
 }
 
 /// Bands of cabin CO₂, named by their effect on people.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Co2Band {
     /// No effect.

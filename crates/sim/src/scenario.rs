@@ -11,10 +11,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 
 use crate::chemistry::{Atoms, Substance};
-use crate::crew::{Crew, Person, PersonId, WorkSchedule};
+use crate::crew::{Crew, Person, PersonId};
 use crate::matter::Inventory;
 use crate::physics;
 use crate::quantity::{
@@ -22,14 +22,13 @@ use crate::quantity::{
     Watts,
 };
 use crate::ship::{
-    Cabin, FailureModel, OxygenRecovery, Reactor, Scrubber, Service, Ship, Subsystem, UnitBank,
-    UnitSpec,
+    Cabin, OxygenRecovery, Reactor, Scrubber, Service, Ship, Subsystem, UnitBank, UnitSpec,
 };
 use crate::time::{DAY, Tick};
 use crate::world::World;
 
 /// The design choices and starting conditions for one voyage.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Scenario {
     /// A short name for the scenario.
@@ -47,7 +46,7 @@ pub struct Scenario {
 }
 
 /// The cabin and its starting air.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CabinDesign {
     /// Air volume.
@@ -59,7 +58,7 @@ pub struct CabinDesign {
 }
 
 /// Partial pressure of each gas.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AirComposition {
     /// Oxygen.
@@ -71,7 +70,7 @@ pub struct AirComposition {
 }
 
 /// The reactor design.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ReactorDesign {
     /// How many Stirling convertors.
@@ -83,7 +82,7 @@ pub struct ReactorDesign {
 }
 
 /// The CO₂ scrubber design.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ScrubberDesign {
     /// How many scrubber units.
@@ -99,7 +98,7 @@ pub struct ScrubberDesign {
 }
 
 /// The O₂ recovery design.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OxygenRecoveryDesign {
     /// How many O₂ recovery units.
@@ -115,7 +114,7 @@ pub struct OxygenRecoveryDesign {
 }
 
 /// The crew and how they work.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CrewPlan {
     /// Hours of assigned work per day.
@@ -125,7 +124,7 @@ pub struct CrewPlan {
 }
 
 /// One person in the starting crew.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CrewMember {
     /// Their name.
@@ -182,9 +181,7 @@ impl Scenario {
                 convertors: UnitBank::new(
                     self.reactor.convertors,
                     UnitSpec {
-                        failure: FailureModel::Exponential {
-                            mtbf: self.reactor.convertor_mtbf_h,
-                        },
+                        mtbf: self.reactor.convertor_mtbf_h,
                         service: Service::Sealed,
                     },
                 ),
@@ -224,9 +221,7 @@ impl Scenario {
             .collect();
         let crew = Crew {
             members,
-            schedule: WorkSchedule {
-                hours_per_day: self.crew.work_hours_per_day,
-            },
+            work_hours_per_day: self.crew.work_hours_per_day,
         };
 
         let mut world = World {
@@ -319,7 +314,7 @@ fn repairable_bank(units: u32, mtbf: Hours, repair_work: Hours) -> UnitBank {
     UnitBank::new(
         units,
         UnitSpec {
-            failure: FailureModel::Exponential { mtbf },
+            mtbf,
             service: Service::Repairable { work: repair_work },
         },
     )

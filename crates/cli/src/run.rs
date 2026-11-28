@@ -38,7 +38,7 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
     println!("{}", render::header(&scenario, sim.world(), args.seed));
     println!("{}", render::status_line(sim.world(), None));
 
-    while !sim.world().is_lost() && sim.world().now.day() < args.days {
+    while sim.world().crew.living_count() > 0 && sim.world().now.day() < args.days {
         let report = sim.step();
         for line in render::event_lines(sim.world(), &report) {
             println!("{line}");

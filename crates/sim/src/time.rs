@@ -7,7 +7,7 @@
 
 use std::fmt;
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 use crate::quantity::Hours;
 
@@ -21,20 +21,13 @@ pub const DAY: Hours = Hours(24.0);
 pub const TICKS_PER_DAY: u64 = 24;
 
 /// A moment in simulated time: the number of ticks (hours) since launch.
-#[derive(
-    Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
-)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(transparent)]
 pub struct Tick(pub u64);
 
 impl Tick {
     /// The moment of launch.
     pub const LAUNCH: Self = Self(0);
-
-    /// The first tick of day `day`.
-    pub fn start_of_day(day: u64) -> Self {
-        Self(day * TICKS_PER_DAY)
-    }
 
     /// The tick after this one.
     #[must_use]
@@ -50,11 +43,6 @@ impl Tick {
     /// The hour within the current day, from 0 to 23.
     pub fn hour_of_day(self) -> u64 {
         self.0 % TICKS_PER_DAY
-    }
-
-    /// Simulated time elapsed since launch.
-    pub fn since_launch(self) -> Hours {
-        TICK * self.0 as f64
     }
 }
 
@@ -75,6 +63,5 @@ mod tests {
         assert_eq!(tick.day(), 12);
         assert_eq!(tick.hour_of_day(), 7);
         assert_eq!(tick.to_string(), "day  12, 07:00");
-        assert_eq!(Tick::start_of_day(12), Tick(288));
     }
 }
