@@ -13,6 +13,6 @@ counter-based draws:
 - two scenarios run with the same seed see the same luck, so batch comparisons of designs
   isolate the effect of the design (common random numbers).
 
-**Cost:** each draw re-keys the generator. Even if draws took all the run time, they would
-cost under 0.3 µs each: a 1,000-voyage batch takes about 14 CPU-seconds, or 1.5 s on
-10 cores.
+**Cost:** each draw re-keys the generator. A 1,000-voyage batch makes about 55 million
+draws and takes about 16 CPU-seconds (1.6 s on 11 cores), so even if draws took all the
+run time, they would cost under 0.3 µs each.

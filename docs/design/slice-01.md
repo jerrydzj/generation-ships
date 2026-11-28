@@ -57,6 +57,7 @@ caught the 3-day gap.
 - Scrubber power per unit (700 W).
 - MTBF of scrubber and O₂ recovery units (1 year).
 - Repair work per unit (8 h).
+- Time that lethal blood oxygen or CO₂ takes to kill (1 h).
 
 ## Known gaps
 
@@ -70,5 +71,9 @@ catalyst fouling, reactor fuel and waste heat, and accidents.
 - NASA/LANL Kilopower and KRUSTY results (NTRS 20205009351).
 - NASA Glenn Stirling convertor extended operation (103,000 h without degradation, 2016).
 - NASA Series-Bosch papers (NTRS 20140002615) and ICES-2026-114 (Four Bed CO₂ Scrubber design point).
-- US EPA CO₂ appendix; Langford (2005), *Carbon dioxide poisoning*; NIOSH IDLH for CO₂.
+- US OSHA permissible exposure limit for CO₂ (0.5%, 29 CFR 1910.1000); US EPA CO₂ appendix;
+  Langford (2005), *Carbon dioxide poisoning*.
+- Ernsting (1963), on loss of consciousness as blood O₂ saturation falls below 50%.
 - Severinghaus (1979), simple accurate equations for the human blood O₂ dissociation curve.
+- West and Luks, *West's Respiratory Physiology: The Essentials*, for normal lung and blood
+  gas values; MedlinePlus, "Blood gases", for the normal arterial ranges the tests check.

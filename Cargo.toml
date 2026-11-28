@@ -13,7 +13,7 @@ missing_docs = "warn"
 
 [workspace.lints.clippy]
 pedantic = { level = "warn", priority = -1 }
-# Names like `ship::ShipError` read better than bare `Error` across a large codebase.
+# Names like `scenario::ScenarioError` read better than bare `Error` across a large codebase.
 module_name_repetitions = "allow"
 # `#[must_use]` on every getter adds noise without catching real bugs here.
 must_use_candidate = "allow"

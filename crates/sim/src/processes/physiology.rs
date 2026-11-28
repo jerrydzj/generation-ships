@@ -7,7 +7,7 @@ use crate::laws::physics::Atmosphere;
 use crate::state::change::Change;
 use crate::state::crew::{Body, Crew, Exposure, PersonId, Vital};
 
-/// How every living body responds to one hour in `air`, ending at tick `now`.
+/// How every living body responds to one hour in `air`, during tick `now`.
 pub fn run(crew: &Crew, air: &Atmosphere, now: Tick) -> Vec<Change> {
     crew.living()
         .map(|person| respond(person.id, &person.body, air, TICK, now))

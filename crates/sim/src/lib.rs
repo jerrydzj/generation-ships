@@ -8,8 +8,8 @@
 //!
 //! ## Layers
 //!
-//! The crate has five layers, one folder each. A layer uses only the layers listed before
-//! it, and `tests/layers.rs` checks this.
+//! The crate has five layers, one folder each. A layer uses only itself and the layers
+//! listed before it, and `tests/layers.rs` checks this.
 //!
 //! | Layer | Holds |
 //! |---|---|

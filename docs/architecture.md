@@ -26,7 +26,7 @@ else (terminals, browsers, phones, Steam, agent benchmarks) is a shell around it
 | Crate | Role | Depends on |
 |---|---|---|
 | `sim` | The simulation. Compiles to native code, and later to WebAssembly and Swift bindings. | `serde`, `rand_chacha` |
-| `cli` | The `gs` binary: argument parsing, scenario files, log, trace, batch runs. | `sim`, `clap`, `toml`, `serde_json`, `anyhow` |
+| `cli` | The `gs` binary: argument parsing, scenario files, log, trace, batch runs. | `sim`, `clap`, `serde`, `toml`, `serde_json`, `anyhow` |
 
 Future shells become sibling crates (`web`, `ffi`, `bench`). None of them may contain
 simulation rules.
@@ -62,7 +62,7 @@ holds one entity: the ship, the crew, matter, the world, or the kinds of change.
 
 `Sim::step` runs seven processes in a fixed order. Each reads the parts of the world it
 needs and returns a list of changes, which `World::apply` makes before the next process
-runs:
+runs. The scrubber and O₂ recovery also return the power they drew:
 
 ```rust
 failures::run(&ship, &randomness, now)                    // units break
@@ -161,8 +161,10 @@ ship people actually fly.
   it automatically.
 - **A new place for matter:** add a `Place` variant, its inventory and a line in
   `World::places` and `World::contents_mut`.
-- **A new subsystem:** add its type to `state/ship.rs`, a `Subsystem` variant, a scenario
-  section, a process, and two lines in `Sim::step`.
+- **A new subsystem:** add its type to `state/ship.rs`, a `Subsystem` variant and its arms
+  in `Ship::bank` and `Ship::bank_mut`, its power demand in `power::allocate`, a scenario
+  section, a process with its `Process` name, two lines in `Sim::step`, and its count in
+  the CLI trace's `WorkingUnits`.
 - **A new kind of change:** add a `Change` variant and its arm in `World::apply`.
 - **A new random decision:** add a `Decision` variant with its own tag. Existing outcomes
   do not change.

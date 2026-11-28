@@ -1,12 +1,14 @@
 //! Every way the world can change, the one function that makes changes, and the events
-//! worth telling that changes cause.
+//! worth telling.
 //!
 //! Processes never modify the world. Each returns a list of [`Change`]s, and the
 //! simulation passes them one at a time to [`World::apply`]. Matter therefore moves only
 //! through [`Change::Transfer`] and [`Change::React`], which conserve atoms.
 //!
 //! Events are the sparse, human-meaningful record of what happened. The complete record
-//! of a tick is its changes; events mark the moments worth telling.
+//! of a tick is its changes; events mark the moments worth telling. [`World::apply`]
+//! returns the events a change causes, and the simulation adds the two that span a whole
+//! tick: [`Event::Co2BandChanged`] and [`Event::ShipLost`].
 
 use serde::Serialize;
 

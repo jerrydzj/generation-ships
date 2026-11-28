@@ -48,9 +48,10 @@ pub enum Place {
     /// One person's body.
     ///
     /// This place is *open*: the gas the body exchanges with the cabin is recorded, but the
-    /// food and water that balance it chemically are not modeled yet. Its CO₂ amount
-    /// therefore goes negative (the body gives off CO₂ made from food carbon), and its O₂
-    /// amount shows oxygen that left the air for good, mostly bound into water.
+    /// food and water that balance it chemically are not modeled yet. Its O₂ amount is all
+    /// the oxygen breathed in, and its CO₂ amount goes negative by all the CO₂ breathed out,
+    /// made with carbon from food. The difference is oxygen that left the air for good,
+    /// mostly bound into water.
     Body(PersonId),
     /// Outside the hull.
     Space,

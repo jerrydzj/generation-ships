@@ -1,8 +1,8 @@
 //! Small hand-built states for unit tests.
 //!
-//! The values follow the slice 1 design in `docs/design/slice-01.md`, so every expected
-//! number in a test can be worked out by hand from that document. A test changes what it
-//! needs on top of these.
+//! The values are those of the shipped slice 1 ship (`scenarios/first_launch.toml`, which
+//! notes their sources), so every expected number in a test can be worked out by hand. A
+//! test changes what it needs on top of these.
 
 use std::collections::BTreeMap;
 

@@ -11,9 +11,10 @@
 //! 7. [`repairs`]: assigned crew work on failed units.
 //!
 //! Each process is a pure function: its arguments are exactly the parts of the state it
-//! reads, and it returns the changes it makes ([`power`] returns a budget instead, because
-//! slice 1 stores no electricity). The signature therefore documents the process's
-//! dependencies, and a test can check its output for a hand-built input.
+//! reads, and it returns the changes it makes. The scrubber and O₂ recovery also return the
+//! power they drew, and [`power`] returns only a budget, because slice 1 stores no
+//! electricity. The signature therefore documents the process's dependencies, and a test
+//! can check its output for a hand-built input.
 
 pub mod breathing;
 pub mod failures;

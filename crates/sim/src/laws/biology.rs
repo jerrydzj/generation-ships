@@ -24,6 +24,10 @@
 //!    Hemoglobin loads O₂ along an S-shaped curve: saturation stays near 97% over a wide
 //!    range, then falls steeply once arterial O₂ drops below about 8 kPa.
 //!
+//! The normal values these steps use (47 mmHg of water vapor at 37 °C, 40 mmHg of arterial
+//! CO₂ and a 5–10 mmHg gap between lung and arterial O₂) are textbook physiology (West and
+//! Luks, *West's Respiratory Physiology: The Essentials*).
+//!
 //! Not modeled yet: breathing faster when CO₂ rises or O₂ falls, acclimatization to low
 //! O₂ over weeks, and differences between individuals.
 //!
@@ -45,8 +49,8 @@
 //!   carry exhaled CO₂ away from the face.
 //! - **7 kPa CO₂:** unconsciousness within minutes at 7–10% (US EPA review).
 //! - **10 kPa CO₂:** convulsions, coma and death above 10% (Langford, 2005).
-//! - **One hour of lethal exposure** is this model's estimate. The literature gives
-//!   thresholds for consciousness, not clean survival times.
+//! - **One hour of lethal exposure** is this model's estimate (`PLACEHOLDER`). The
+//!   literature gives thresholds for consciousness, not clean survival times.
 //!
 //! At sea-level pressure, 1% CO₂ is about 1 kPa.
 
@@ -177,7 +181,8 @@ pub const LETHAL_SATURATION: f64 = 0.50;
 /// CO₂ in the air at or above which exposure counts toward death.
 pub const LETHAL_CO2: Kilopascals = Kilopascals(10.0);
 
-/// Continuous lethal exposure that kills.
+/// Continuous lethal exposure that kills. PLACEHOLDER: this model's estimate (see the
+/// module docs).
 pub const LETHAL_EXPOSURE: Hours = Hours(1.0);
 
 /// A person's capacity given blood saturation and the CO₂ in the air: the two factors
