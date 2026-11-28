@@ -54,8 +54,8 @@ use std::fmt;
 
 use serde::Serialize;
 
+use crate::foundation::quantities::{Fraction, Hours, Kilograms, Kilopascals, MolesPerHour};
 use crate::foundation::time::DAY;
-use crate::foundation::units::{Fraction, Hours, Kilograms, Kilopascals, MolesPerHour};
 use crate::laws::chemistry::Substance;
 use crate::laws::physics::Atmosphere;
 
@@ -258,7 +258,7 @@ mod tests {
     use approx::assert_abs_diff_eq;
 
     use super::*;
-    use crate::foundation::units::MMHG_PER_KPA;
+    use crate::foundation::quantities::MMHG_PER_KPA;
 
     fn sea_level() -> Atmosphere {
         Atmosphere {

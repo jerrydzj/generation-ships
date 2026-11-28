@@ -3,7 +3,7 @@
 
 use serde::Serialize;
 
-use crate::foundation::units::{
+use crate::foundation::quantities::{
     CubicMeters, Fraction, JoulesPerMole, Kelvin, Kilopascals, Moles, Volts,
 };
 

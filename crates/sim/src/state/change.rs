@@ -10,7 +10,7 @@
 
 use serde::Serialize;
 
-use crate::foundation::units::{Fraction, Hours, Kilopascals, Moles};
+use crate::foundation::quantities::{Fraction, Hours, Kilopascals, Moles};
 use crate::laws::biology::{Blood, CauseOfDeath, Co2Band};
 use crate::laws::chemistry::{Reaction, Substance};
 use crate::state::crew::{Exposure, PersonId, Status, Vital};
@@ -173,16 +173,16 @@ impl World {
                 None
             }
             Change::Fail { unit } => {
-                self.ship.units_mut(unit.subsystem).units[unit.index as usize].fail();
+                self.ship.bank_mut(unit.subsystem).units[unit.index as usize].fail();
                 Some(Event::UnitFailed { unit })
             }
             Change::Repair { unit, by, work } => {
-                let bank = self.ship.units_mut(unit.subsystem);
-                let Service::Repairable { work: required } = bank.spec.service else {
+                let bank = self.ship.bank_mut(unit.subsystem);
+                let Service::Repairable { repair_work } = bank.spec.service else {
                     panic!("{unit} is sealed and cannot be repaired");
                 };
                 bank.units[unit.index as usize]
-                    .add_repair_work(work, required)
+                    .add_repair_work(work, repair_work)
                     .then_some(Event::UnitRepaired { unit, by })
             }
             Change::Respond {
@@ -212,10 +212,10 @@ impl World {
         }
     }
 
-    /// Adds `change` (negative to remove) to the amount of `substance` in `place`.
-    fn adjust(&mut self, place: Place, substance: Substance, change: Moles) {
+    /// Adds `delta` (negative to remove) to the amount of `substance` in `place`.
+    fn adjust(&mut self, place: Place, substance: Substance, delta: Moles) {
         let inventory = self.contents_mut(place);
-        inventory.adjust(substance, change);
+        inventory.adjust(substance, delta);
         let amount = inventory.get(substance);
         debug_assert!(
             place.is_open() || amount >= -OVERDRAFT_TOLERANCE,
@@ -311,7 +311,7 @@ mod tests {
                 unit: SCRUBBER_UNIT
             })
         );
-        assert_eq!(world.ship.scrubber.units.working(), 1);
+        assert_eq!(world.ship.scrubber.bank.working(), 1);
     }
 
     #[test]
@@ -333,7 +333,7 @@ mod tests {
                 by: PersonId(0),
             })
         );
-        assert_eq!(world.ship.scrubber.units.working(), 2);
+        assert_eq!(world.ship.scrubber.bank.working(), 2);
     }
 
     #[test]

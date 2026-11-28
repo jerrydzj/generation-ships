@@ -1,7 +1,7 @@
 //! The scrubber captures CO₂ from the cabin into the accumulator.
 
+use crate::foundation::quantities::{Fraction, Watts};
 use crate::foundation::time::TICK;
-use crate::foundation::units::{Fraction, Watts};
 use crate::laws::chemistry::Substance;
 use crate::laws::physics;
 use crate::state::change::Change;
@@ -24,7 +24,7 @@ mod tests {
     use approx::assert_abs_diff_eq;
 
     use super::*;
-    use crate::foundation::units::CubicMeters;
+    use crate::foundation::quantities::CubicMeters;
     use crate::state::fixtures;
 
     /// The CO₂ the scrubber captured, and the power it drew, given `power_share`.

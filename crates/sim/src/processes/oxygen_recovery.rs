@@ -7,8 +7,8 @@
 //! 4. vent whatever CO₂ is still in the accumulator, as the ISS does when its CO₂
 //!    processor cannot keep up. That oxygen is lost to space.
 
+use crate::foundation::quantities::{Fraction, Watts};
 use crate::foundation::time::TICK;
-use crate::foundation::units::{Fraction, Watts};
 use crate::laws::chemistry::{Reaction, Substance};
 use crate::state::change::Change;
 use crate::state::matter::Inventory;
@@ -47,7 +47,7 @@ mod tests {
     use approx::assert_abs_diff_eq;
 
     use super::*;
-    use crate::foundation::units::Moles;
+    use crate::foundation::quantities::Moles;
     use crate::state::fixtures;
 
     fn accumulator(co2: f64) -> Inventory {

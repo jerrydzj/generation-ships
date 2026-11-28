@@ -25,7 +25,7 @@ If your shell cannot find `cargo`, add `. "$HOME/.cargo/env"` to `~/.zshenv`.
 
 ```
 crates/sim/          the simulation core: pure, deterministic, no I/O
-  src/foundation/    units, time and randomness
+  src/foundation/    quantities, time and randomness
   src/laws/          physics, chemistry and biology
   src/state/         the world as plain data, and the only ways it can change
   src/processes/     what happens each hour

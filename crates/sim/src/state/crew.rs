@@ -18,8 +18,8 @@ use std::fmt;
 
 use serde::Serialize;
 
+use crate::foundation::quantities::{Fraction, Hours};
 use crate::foundation::time::{DAY, Tick};
-use crate::foundation::units::{Fraction, Hours};
 use crate::laws::biology::{self, Blood, CauseOfDeath};
 use crate::laws::physics::Atmosphere;
 use crate::state::matter::Inventory;
@@ -74,8 +74,8 @@ impl Crew {
 
     /// The share of each hour spent on assigned work, averaged over the day. Slice 1 has no
     /// shifts, so 8 hours a day becomes one third of every hour.
-    pub fn duty_fraction(&self) -> f64 {
-        self.work_hours_per_day / DAY
+    pub fn duty_fraction(&self) -> Fraction {
+        Fraction::clamped(self.work_hours_per_day / DAY)
     }
 }
 
@@ -154,7 +154,7 @@ impl fmt::Display for Status {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
 pub struct Exposure {
     /// Time spent with blood saturation below the lethal threshold.
-    pub severe_hypoxemia: Hours,
+    pub lethal_saturation: Hours,
     /// Time spent in air with CO₂ at or above the lethal threshold.
     pub lethal_co2: Hours,
 }
@@ -252,6 +252,6 @@ mod tests {
 
     #[test]
     fn an_eight_hour_workday_is_a_third_of_every_hour() {
-        assert_abs_diff_eq!(fixtures::crew(1).duty_fraction(), 1.0 / 3.0);
+        assert_abs_diff_eq!(fixtures::crew(1).duty_fraction().value(), 1.0 / 3.0);
     }
 }

@@ -13,7 +13,7 @@
 //!
 //! | Layer | Holds |
 //! |---|---|
-//! | [`foundation`] | Units, time and randomness |
+//! | [`foundation`] | Quantities, time and randomness |
 //! | [`laws`] | Physics, chemistry and biology: constants and pure formulas |
 //! | [`state`] | The world as plain data, and the only ways it can change |
 //! | [`processes`] | What happens each hour: pure functions from state to changes |

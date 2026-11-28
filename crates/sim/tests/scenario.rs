@@ -20,17 +20,17 @@ fn the_test_ship_is_valid() {
 #[test]
 fn a_cabin_needs_a_positive_volume() {
     let mut scenario = common::no_failures();
-    scenario.cabin.volume_m3 = sim::foundation::units::CubicMeters(0.0);
+    scenario.cabin.volume_m3 = sim::foundation::quantities::CubicMeters(0.0);
     assert_eq!(field_of(scenario.build()), "cabin.volume_m3");
 }
 
 #[test]
 fn a_cabin_needs_a_finite_volume_and_temperature() {
     let mut scenario = common::no_failures();
-    scenario.cabin.volume_m3 = sim::foundation::units::CubicMeters(f64::INFINITY);
+    scenario.cabin.volume_m3 = sim::foundation::quantities::CubicMeters(f64::INFINITY);
     assert_eq!(field_of(scenario.build()), "cabin.volume_m3");
     let mut scenario = common::no_failures();
-    scenario.cabin.temperature_k = sim::foundation::units::Kelvin(f64::INFINITY);
+    scenario.cabin.temperature_k = sim::foundation::quantities::Kelvin(f64::INFINITY);
     assert_eq!(field_of(scenario.build()), "cabin.temperature_k");
 }
 

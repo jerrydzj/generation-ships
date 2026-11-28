@@ -41,7 +41,7 @@ layer.
 
 | Layer | Modules | Holds |
 |---|---|---|
-| `foundation` | `units`, `time`, `random` | The vocabulary: typed quantities, the clock, seeded randomness |
+| `foundation` | `quantities`, `time`, `random` | The vocabulary: typed quantities, the clock, seeded randomness |
 | `laws` | `physics`, `chemistry`, `biology` | Constants and pure formulas that hold for every ship and every person |
 | `state` | `matter`, `ship`, `crew`, `world`, `change` | The world as plain data, and the only ways it can change |
 | `processes` | one module per process | What happens each hour: pure functions from state to changes |

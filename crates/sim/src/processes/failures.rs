@@ -11,9 +11,9 @@
 //! [`crate::foundation::random`]), so a unit's luck does not depend on anything else in
 //! the ship.
 
+use crate::foundation::quantities::Hours;
 use crate::foundation::random::{Decision, Randomness};
 use crate::foundation::time::{TICK, Tick};
-use crate::foundation::units::Hours;
 use crate::state::change::Change;
 use crate::state::ship::{Ship, Subsystem, UnitRef};
 
@@ -21,7 +21,7 @@ use crate::state::ship::{Ship, Subsystem, UnitRef};
 pub fn run(ship: &Ship, randomness: &Randomness, now: Tick) -> Vec<Change> {
     let mut changes = Vec::new();
     for subsystem in Subsystem::ALL {
-        let bank = ship.units(subsystem);
+        let bank = ship.bank(subsystem);
         let probability = failure_probability(bank.spec.mtbf, TICK);
         for (index, unit) in (0_u32..).zip(&bank.units) {
             if !unit.is_working() {
@@ -58,9 +58,9 @@ mod tests {
     /// The slice 1 ship with only its two scrubber units, which fail every `mtbf` on average.
     fn scrubbers_only(mtbf: Hours) -> Ship {
         let mut ship = fixtures::ship();
-        ship.reactor.convertors.units.clear();
-        ship.oxygen_recovery.units.units.clear();
-        ship.scrubber.units.spec.mtbf = mtbf;
+        ship.reactor.bank.units.clear();
+        ship.oxygen_recovery.bank.units.clear();
+        ship.scrubber.bank.spec.mtbf = mtbf;
         ship
     }
 
@@ -87,7 +87,7 @@ mod tests {
     #[test]
     fn failed_units_do_not_fail_again() {
         let mut ship = scrubbers_only(Hours(1e-9));
-        ship.scrubber.units.units[0].fail();
+        ship.scrubber.bank.units[0].fail();
         let changes = run(&ship, &Randomness::new(1), Tick::LAUNCH);
         let unit = UnitRef {
             subsystem: Subsystem::Scrubber,

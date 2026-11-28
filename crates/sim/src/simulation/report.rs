@@ -2,8 +2,8 @@
 
 use serde::Serialize;
 
+use crate::foundation::quantities::Watts;
 use crate::foundation::time::Tick;
-use crate::foundation::units::Watts;
 use crate::processes::power::PowerBudget;
 use crate::state::change::{Change, Event};
 

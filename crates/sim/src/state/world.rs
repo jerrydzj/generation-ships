@@ -5,8 +5,8 @@ use std::fmt;
 
 use serde::Serialize;
 
+use crate::foundation::quantities::Moles;
 use crate::foundation::time::Tick;
-use crate::foundation::units::Moles;
 use crate::laws::chemistry::{Atoms, Element, Substance};
 use crate::state::crew::{Crew, PersonId};
 use crate::state::matter::Inventory;

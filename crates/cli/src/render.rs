@@ -3,8 +3,8 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
+use sim::foundation::quantities::{Fraction, Moles};
 use sim::foundation::time::Tick;
-use sim::foundation::units::{Fraction, Moles};
 use sim::laws::biology::{CO2_RAMP, CauseOfDeath, SATURATION_RAMP};
 use sim::laws::chemistry::{Element, Substance};
 use sim::state::change::Event;
@@ -47,7 +47,7 @@ pub fn status_line(world: &World, report: Option<&TickReport>) -> String {
     let units: Vec<String> = Subsystem::ALL
         .iter()
         .map(|&subsystem| {
-            let bank = world.ship.units(subsystem);
+            let bank = world.ship.bank(subsystem);
             format!("{subsystem} {}/{}", bank.working(), bank.len())
         })
         .collect();

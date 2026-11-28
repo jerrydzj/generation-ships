@@ -13,11 +13,11 @@ use std::fmt;
 
 use serde::Deserialize;
 
-use crate::foundation::time::{DAY, Tick};
-use crate::foundation::units::{
+use crate::foundation::quantities::{
     CubicMeters, CubicMetersPerHour, Fraction, Hours, Kelvin, Kilopascals, MolesPerHour, Volts,
     Watts,
 };
+use crate::foundation::time::{DAY, Tick};
 use crate::laws::chemistry::{Atoms, Substance};
 use crate::laws::physics;
 use crate::state::crew::{Body, Crew, Person, PersonId};
@@ -178,7 +178,7 @@ impl Scenario {
         let ship = Ship {
             cabin,
             reactor: Reactor {
-                convertors: UnitBank::new(
+                bank: UnitBank::new(
                     self.reactor.convertors,
                     UnitSpec {
                         mtbf: self.reactor.convertor_mtbf_h,
@@ -188,7 +188,7 @@ impl Scenario {
                 output_per_convertor: self.reactor.output_per_convertor_w,
             },
             scrubber: Scrubber {
-                units: repairable_bank(
+                bank: repairable_bank(
                     self.scrubber.units,
                     self.scrubber.mtbf_h,
                     self.scrubber.repair_work_h,
@@ -197,7 +197,7 @@ impl Scenario {
                 power_per_unit: self.scrubber.power_per_unit_w,
             },
             oxygen_recovery: OxygenRecovery {
-                units: repairable_bank(
+                bank: repairable_bank(
                     self.oxygen_recovery.units,
                     self.oxygen_recovery.mtbf_h,
                     self.oxygen_recovery.repair_work_h,
@@ -315,7 +315,7 @@ fn repairable_bank(units: u32, mtbf: Hours, repair_work: Hours) -> UnitBank {
         units,
         UnitSpec {
             mtbf,
-            service: Service::Repairable { work: repair_work },
+            service: Service::Repairable { repair_work },
         },
     )
 }

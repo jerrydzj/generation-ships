@@ -6,10 +6,10 @@
 
 use std::collections::BTreeMap;
 
-use crate::foundation::time::Tick;
-use crate::foundation::units::{
+use crate::foundation::quantities::{
     CubicMeters, CubicMetersPerHour, Hours, Kelvin, Kilopascals, MolesPerHour, Volts, Watts,
 };
+use crate::foundation::time::Tick;
 use crate::laws::chemistry::{Atoms, Substance};
 use crate::laws::physics::{self, Atmosphere};
 use crate::state::crew::{Body, Crew, Person, PersonId};
@@ -49,12 +49,14 @@ pub fn cabin() -> Cabin {
 pub fn ship() -> Ship {
     let repairable = UnitSpec {
         mtbf: Hours(8760.0),
-        service: Service::Repairable { work: Hours(8.0) },
+        service: Service::Repairable {
+            repair_work: Hours(8.0),
+        },
     };
     Ship {
         cabin: cabin(),
         reactor: Reactor {
-            convertors: UnitBank::new(
+            bank: UnitBank::new(
                 8,
                 UnitSpec {
                     mtbf: Hours(70_000.0),
@@ -64,12 +66,12 @@ pub fn ship() -> Ship {
             output_per_convertor: Watts(1250.0),
         },
         scrubber: Scrubber {
-            units: UnitBank::new(2, repairable),
+            bank: UnitBank::new(2, repairable),
             airflow_per_unit: CubicMetersPerHour(36.4),
             power_per_unit: Watts(700.0),
         },
         oxygen_recovery: OxygenRecovery {
-            units: UnitBank::new(2, repairable),
+            bank: UnitBank::new(2, repairable),
             throughput_per_unit: MolesPerHour(4.0),
             cell_voltage: Volts(1.9),
             contents: Inventory::default(),

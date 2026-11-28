@@ -5,8 +5,8 @@
 //! performance of repair work. With an 8-hour workday (duty fraction 1/3), a person at
 //! full performance finishes an 8-hour repair in one day; at half performance, in two.
 
+use crate::foundation::quantities::Fraction;
 use crate::foundation::time::TICK;
-use crate::foundation::units::Fraction;
 use crate::state::change::Change;
 use crate::state::crew::Crew;
 use crate::state::ship::{Service, Ship, Subsystem, UnitRef};
@@ -16,7 +16,7 @@ pub fn run(ship: &Ship, crew: &Crew) -> Vec<Change> {
     let duty = crew.duty_fraction();
     let mut changes = Vec::new();
     for subsystem in Subsystem::ALL {
-        let bank = ship.units(subsystem);
+        let bank = ship.bank(subsystem);
         if bank.spec.service == Service::Sealed {
             continue;
         }
@@ -33,7 +33,7 @@ pub fn run(ship: &Ship, crew: &Crew) -> Vec<Change> {
             changes.push(Change::Repair {
                 unit: UnitRef { subsystem, index },
                 by: worker.id,
-                work: TICK * (duty * worker.performance(subsystem).value()),
+                work: TICK * (duty * worker.performance(subsystem)).value(),
             });
         }
     }
@@ -63,7 +63,7 @@ mod tests {
     /// The slice 1 ship with the first `count` scrubber units failed.
     fn ship_with_failed_scrubbers(count: usize) -> Ship {
         let mut ship = fixtures::ship();
-        for unit in ship.scrubber.units.units.iter_mut().take(count) {
+        for unit in ship.scrubber.bank.units.iter_mut().take(count) {
             unit.fail();
         }
         ship
@@ -128,7 +128,7 @@ mod tests {
     #[test]
     fn sealed_units_are_never_repaired() {
         let mut ship = fixtures::ship();
-        ship.reactor.convertors.units[0].fail();
+        ship.reactor.bank.units[0].fail();
         let mut crew = fixtures::crew(1);
         crew.members[0].assignment = Some(Subsystem::Reactor);
         crew.members[0]

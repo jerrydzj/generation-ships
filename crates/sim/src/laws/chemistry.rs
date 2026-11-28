@@ -8,7 +8,7 @@ use std::ops::{Add, Mul};
 
 use serde::Serialize;
 
-use crate::foundation::units::{GramsPerMole, Kilograms, Moles};
+use crate::foundation::quantities::{GramsPerMole, Kilograms, Moles};
 
 /// A chemical element.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

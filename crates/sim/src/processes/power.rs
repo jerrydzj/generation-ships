@@ -9,7 +9,7 @@
 
 use serde::Serialize;
 
-use crate::foundation::units::{Fraction, Watts};
+use crate::foundation::quantities::{Fraction, Watts};
 use crate::state::ship::Ship;
 
 /// This hour's power: what is available, what is asked for, and the share granted.
@@ -59,7 +59,7 @@ mod tests {
     #[test]
     fn a_shortfall_gives_every_machine_the_same_share() {
         let mut ship = fixtures::ship();
-        for convertor in ship.reactor.convertors.units.iter_mut().take(6) {
+        for convertor in ship.reactor.bank.units.iter_mut().take(6) {
             convertor.fail();
         }
         // Two convertors supply 2,500 W of the 3,029.5 W demanded.

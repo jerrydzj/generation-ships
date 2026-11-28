@@ -14,8 +14,8 @@ use std::path::{Path, PathBuf};
 use anyhow::Context;
 use serde::Serialize;
 use sim::TickReport;
+use sim::foundation::quantities::{Fraction, Kilopascals, Watts};
 use sim::foundation::time::Tick;
-use sim::foundation::units::{Fraction, Kilopascals, Watts};
 use sim::laws::physics::Atmosphere;
 use sim::processes::power::PowerBudget;
 use sim::simulation::report::Entry;
@@ -97,9 +97,9 @@ impl TraceWriter {
                 })
                 .collect(),
             working_units: WorkingUnits {
-                reactor: world.ship.units(Subsystem::Reactor).working(),
-                scrubber: world.ship.units(Subsystem::Scrubber).working(),
-                oxygen_recovery: world.ship.units(Subsystem::OxygenRecovery).working(),
+                reactor: world.ship.bank(Subsystem::Reactor).working(),
+                scrubber: world.ship.bank(Subsystem::Scrubber).working(),
+                oxygen_recovery: world.ship.bank(Subsystem::OxygenRecovery).working(),
             },
         };
         serde_json::to_writer(&mut self.out, &line)?;

@@ -38,8 +38,8 @@ mod tests {
     use approx::assert_abs_diff_eq;
 
     use super::*;
+    use crate::foundation::quantities::Moles;
     use crate::foundation::time::Tick;
-    use crate::foundation::units::Moles;
     use crate::laws::biology::CauseOfDeath;
     use crate::state::crew::{PersonId, Vital};
     use crate::state::fixtures;

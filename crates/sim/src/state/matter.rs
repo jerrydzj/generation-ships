@@ -9,7 +9,7 @@
 use serde::Serialize;
 use serde::ser::{SerializeMap, Serializer};
 
-use crate::foundation::units::Moles;
+use crate::foundation::quantities::Moles;
 use crate::laws::chemistry::{Atoms, Substance};
 
 /// The amount of every substance held in one place.
@@ -43,9 +43,9 @@ impl Inventory {
             .fold(Atoms::default(), |sum, atoms| sum + atoms)
     }
 
-    /// Adds `change` (negative to remove) to the amount of `substance`.
-    pub(super) fn adjust(&mut self, substance: Substance, change: Moles) {
-        self.0[substance.index()] += change;
+    /// Adds `delta` (negative to remove) to the amount of `substance`.
+    pub(super) fn adjust(&mut self, substance: Substance, delta: Moles) {
+        self.0[substance.index()] += delta;
     }
 }
 

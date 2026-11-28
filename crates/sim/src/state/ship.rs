@@ -8,11 +8,11 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::foundation::time::TICK;
-use crate::foundation::units::{
+use crate::foundation::quantities::{
     CubicMeters, CubicMetersPerHour, Fraction, Hours, JoulesPerMole, Kelvin, Moles, MolesPerHour,
     Volts, Watts,
 };
+use crate::foundation::time::TICK;
 use crate::laws::chemistry::{ELECTRONS_PER_O2, Substance};
 use crate::laws::physics::{self, Atmosphere};
 use crate::state::matter::Inventory;
@@ -68,21 +68,21 @@ pub struct Ship {
 }
 
 impl Ship {
-    /// The units of `subsystem`.
-    pub fn units(&self, subsystem: Subsystem) -> &UnitBank {
+    /// The bank of units of `subsystem`.
+    pub fn bank(&self, subsystem: Subsystem) -> &UnitBank {
         match subsystem {
-            Subsystem::Reactor => &self.reactor.convertors,
-            Subsystem::Scrubber => &self.scrubber.units,
-            Subsystem::OxygenRecovery => &self.oxygen_recovery.units,
+            Subsystem::Reactor => &self.reactor.bank,
+            Subsystem::Scrubber => &self.scrubber.bank,
+            Subsystem::OxygenRecovery => &self.oxygen_recovery.bank,
         }
     }
 
-    /// The units of `subsystem`, for changing their state.
-    pub fn units_mut(&mut self, subsystem: Subsystem) -> &mut UnitBank {
+    /// The bank of units of `subsystem`, for changing their state.
+    pub fn bank_mut(&mut self, subsystem: Subsystem) -> &mut UnitBank {
         match subsystem {
-            Subsystem::Reactor => &mut self.reactor.convertors,
-            Subsystem::Scrubber => &mut self.scrubber.units,
-            Subsystem::OxygenRecovery => &mut self.oxygen_recovery.units,
+            Subsystem::Reactor => &mut self.reactor.bank,
+            Subsystem::Scrubber => &mut self.scrubber.bank,
+            Subsystem::OxygenRecovery => &mut self.oxygen_recovery.bank,
         }
     }
 }
@@ -124,7 +124,7 @@ impl Cabin {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Reactor {
     /// The Stirling convertors.
-    pub convertors: UnitBank,
+    pub bank: UnitBank,
     /// Electricity from one working convertor.
     pub output_per_convertor: Watts,
 }
@@ -132,7 +132,7 @@ pub struct Reactor {
 impl Reactor {
     /// Electricity the reactor can supply right now.
     pub fn available_power(&self) -> Watts {
-        self.output_per_convertor * self.convertors.working() as f64
+        self.output_per_convertor * self.bank.working() as f64
     }
 }
 
@@ -146,7 +146,7 @@ impl Reactor {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Scrubber {
     /// The scrubber units.
-    pub units: UnitBank,
+    pub bank: UnitBank,
     /// Cabin air processed per hour by one working unit at full power.
     pub airflow_per_unit: CubicMetersPerHour,
     /// Electricity one working unit draws at full power.
@@ -156,7 +156,7 @@ pub struct Scrubber {
 impl Scrubber {
     /// Power the scrubber needs to run all working units at full airflow.
     pub fn power_demand(&self) -> Watts {
-        self.power_per_unit * self.units.working() as f64
+        self.power_per_unit * self.bank.working() as f64
     }
 
     /// Power drawn when given `power_share` of its demand.
@@ -166,7 +166,7 @@ impl Scrubber {
 
     /// Cabin air processed per hour when given `power_share` of its demand.
     pub fn airflow(&self, power_share: Fraction) -> CubicMetersPerHour {
-        self.airflow_per_unit * (self.units.working() as f64 * power_share.value())
+        self.airflow_per_unit * (self.bank.working() as f64 * power_share.value())
     }
 }
 
@@ -185,7 +185,7 @@ impl Scrubber {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct OxygenRecovery {
     /// The O₂ recovery units.
-    pub units: UnitBank,
+    pub bank: UnitBank,
     /// CO₂ one working unit can process per hour at full power.
     pub throughput_per_unit: MolesPerHour,
     /// Operating voltage of the electrolysis cells.
@@ -202,7 +202,7 @@ impl OxygenRecovery {
 
     /// CO₂ the working units can process per hour when given `power_share` of their demand.
     pub fn throughput(&self, power_share: Fraction) -> MolesPerHour {
-        self.throughput_per_unit * (self.units.working() as f64 * power_share.value())
+        self.throughput_per_unit * (self.bank.working() as f64 * power_share.value())
     }
 
     /// Power needed to run all working units at full throughput.
@@ -244,7 +244,7 @@ pub enum Service {
     /// The crew can repair a failed unit with this much hands-on work at full performance.
     Repairable {
         /// Work needed to repair one failed unit.
-        work: Hours,
+        repair_work: Hours,
     },
     /// The crew cannot reach the unit, so a failure is permanent.
     Sealed,
@@ -374,11 +374,11 @@ mod tests {
         assert_abs_diff_eq!(ship.scrubber.airflow(half).0, 36.4, epsilon = 1e-12);
         assert_abs_diff_eq!(ship.scrubber.power_draw(half).0, 700.0, epsilon = 1e-12);
 
-        ship.oxygen_recovery.units.units[0].fail();
+        ship.oxygen_recovery.bank.units[0].fail();
         let throughput = ship.oxygen_recovery.throughput(Fraction::ONE);
         assert_abs_diff_eq!(throughput.0, 4.0, epsilon = 1e-12);
 
-        for convertor in ship.reactor.convertors.units.iter_mut().take(6) {
+        for convertor in ship.reactor.bank.units.iter_mut().take(6) {
             convertor.fail();
         }
         assert_abs_diff_eq!(ship.reactor.available_power().0, 2500.0, epsilon = 1e-12);
