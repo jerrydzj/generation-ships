@@ -10,6 +10,10 @@ use serde::Serialize;
 
 use crate::foundation::quantities::{GramsPerMole, Kilograms, Moles};
 
+/// Electrons that water electrolysis pushes through the cell per O₂ molecule released:
+/// 2 H₂O → O₂ + 4 H⁺ + 4 e⁻.
+pub const ELECTRONS_PER_O2: f64 = 4.0;
+
 /// A chemical element.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Element {
@@ -180,10 +184,6 @@ impl Equation {
         total(self.products) - total(self.reactants)
     }
 }
-
-/// Electrons that water electrolysis pushes through the cell per O₂ molecule released:
-/// 2 H₂O → O₂ + 4 H⁺ + 4 e⁻.
-pub const ELECTRONS_PER_O2: f64 = 4.0;
 
 /// Every reaction the model knows, as a name the journal and trace can record.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]

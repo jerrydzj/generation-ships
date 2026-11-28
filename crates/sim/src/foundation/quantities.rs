@@ -11,6 +11,13 @@ use std::ops::{Add, AddAssign, Div, Mul, Neg, Sub, SubAssign};
 
 use serde::{Deserialize, Serialize};
 
+/// Seconds in one hour.
+const SECONDS_PER_HOUR: f64 = 3600.0;
+
+/// Millimeters of mercury per kilopascal. Clinical blood-gas formulas use mmHg, and one
+/// conventional millimeter of mercury is 133.322387415 Pa by definition.
+pub const MMHG_PER_KPA: f64 = 1000.0 / 133.322_387_415;
+
 /// Defines a quantity type with same-unit arithmetic and a display format.
 macro_rules! quantity {
     ($(#[$doc:meta])* $name:ident, $symbol:literal) => {
@@ -176,13 +183,6 @@ quantity!(
     Volts,
     "V"
 );
-
-/// Seconds in one hour.
-const SECONDS_PER_HOUR: f64 = 3600.0;
-
-/// Millimeters of mercury per kilopascal. Clinical blood-gas formulas use mmHg, and one
-/// conventional millimeter of mercury is 133.322387415 Pa by definition.
-pub const MMHG_PER_KPA: f64 = 1000.0 / 133.322_387_415;
 
 impl Hours {
     /// This duration in seconds.

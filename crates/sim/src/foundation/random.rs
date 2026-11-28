@@ -19,6 +19,12 @@ use rand_chacha::rand_core::{Rng, SeedableRng};
 
 use crate::foundation::time::Tick;
 
+/// Subjects must fit below the decision's tag, in the low 48 bits of the stream number.
+const SUBJECT_BITS: u32 = 48;
+
+/// Each draw consumes one 64-bit output, which is two 32-bit `ChaCha` words.
+const WORDS_PER_DRAW: u128 = 2;
+
 /// A kind of random decision.
 ///
 /// Each kind owns the streams whose top 16 bits equal its tag, so two different kinds of
@@ -29,17 +35,11 @@ pub enum Decision {
     UnitFailure = 1,
 }
 
-/// Subjects must fit below the decision's tag, in the low 48 bits of the stream number.
-const SUBJECT_BITS: u32 = 48;
-
 /// The source of every random number in one simulation run.
 #[derive(Clone, Debug)]
 pub struct Randomness {
     generator: ChaCha8Rng,
 }
-
-/// Each draw consumes one 64-bit output, which is two 32-bit `ChaCha` words.
-const WORDS_PER_DRAW: u128 = 2;
 
 impl Randomness {
     /// The randomness for the run with this seed.

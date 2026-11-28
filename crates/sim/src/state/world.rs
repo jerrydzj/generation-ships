@@ -12,6 +12,12 @@ use crate::state::crew::{Crew, PersonId};
 use crate::state::matter::Inventory;
 use crate::state::ship::Ship;
 
+/// Amounts in a closed place below zero by more than this mean a bug.
+pub(super) const OVERDRAFT_TOLERANCE: Moles = Moles(1e-9);
+
+/// Relative error the conservation audit accepts, to absorb floating-point rounding.
+const AUDIT_RELATIVE_TOLERANCE: f64 = 1e-9;
+
 /// Everything that exists, at the start of tick `now`.
 #[derive(Clone, Debug, Serialize)]
 pub struct World {
@@ -68,12 +74,6 @@ impl fmt::Display for Place {
         }
     }
 }
-
-/// Amounts in a closed place below zero by more than this mean a bug.
-pub(super) const OVERDRAFT_TOLERANCE: Moles = Moles(1e-9);
-
-/// Relative error the conservation audit accepts, to absorb floating-point rounding.
-const AUDIT_RELATIVE_TOLERANCE: f64 = 1e-9;
 
 impl World {
     /// The world at launch: `ship` and `crew`, with nothing vented yet.
