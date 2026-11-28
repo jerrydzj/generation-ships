@@ -7,6 +7,12 @@ use crate::foundation::units::{
     CubicMeters, Fraction, JoulesPerMole, Kelvin, Kilopascals, Moles, Volts,
 };
 
+/// The molar gas constant R, in joules per mole per kelvin (exact SI value).
+pub const GAS_CONSTANT: f64 = 8.314_462_618;
+
+/// The Faraday constant F: the electric charge of one mole of electrons, in coulombs.
+pub const FARADAY_CONSTANT: f64 = 96_485.332_12;
+
 /// The cabin air's partial pressures at one moment.
 ///
 /// Partial pressure is the share of total air pressure that one gas contributes, in
@@ -29,12 +35,6 @@ impl Atmosphere {
         self.o2 + self.co2 + self.n2
     }
 }
-
-/// The molar gas constant R, in joules per mole per kelvin (exact SI value).
-pub const GAS_CONSTANT: f64 = 8.314_462_618;
-
-/// The Faraday constant F: the electric charge of one mole of electrons, in coulombs.
-pub const FARADAY_CONSTANT: f64 = 96_485.332_12;
 
 /// Ideal gas law solved for pressure: p = nRT / V.
 ///

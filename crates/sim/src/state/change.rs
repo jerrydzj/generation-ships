@@ -71,6 +71,27 @@ pub enum Change {
     },
 }
 
+impl Change {
+    /// A transfer of `amount`, or `None` if `amount` is zero.
+    pub fn transfer(substance: Substance, from: Place, to: Place, amount: Moles) -> Option<Self> {
+        (amount != Moles::ZERO).then_some(Self::Transfer {
+            substance,
+            from,
+            to,
+            amount,
+        })
+    }
+
+    /// A reaction with extent `extent`, or `None` if `extent` is zero.
+    pub fn react(reaction: Reaction, place: Place, extent: Moles) -> Option<Self> {
+        (extent != Moles::ZERO).then_some(Self::React {
+            reaction,
+            place,
+            extent,
+        })
+    }
+}
+
 /// Something worth telling that happened during a tick.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -114,27 +135,6 @@ pub enum Event {
     },
     /// The last person aboard died.
     ShipLost,
-}
-
-impl Change {
-    /// A transfer of `amount`, or `None` if `amount` is zero.
-    pub fn transfer(substance: Substance, from: Place, to: Place, amount: Moles) -> Option<Self> {
-        (amount != Moles::ZERO).then_some(Self::Transfer {
-            substance,
-            from,
-            to,
-            amount,
-        })
-    }
-
-    /// A reaction with extent `extent`, or `None` if `extent` is zero.
-    pub fn react(reaction: Reaction, place: Place, extent: Moles) -> Option<Self> {
-        (extent != Moles::ZERO).then_some(Self::React {
-            reaction,
-            place,
-            extent,
-        })
-    }
 }
 
 impl World {
