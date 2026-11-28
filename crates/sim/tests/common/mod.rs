@@ -5,20 +5,17 @@
 
 use sim::{Scenario, Sim, TickReport};
 
-/// The shipped first-launch scenario.
+/// The game's shipped scenario. Tests of invariants run it, because invariants must hold
+/// for the ship people actually fly.
 pub fn first_launch() -> Scenario {
     toml::from_str(include_str!("../../../../scenarios/first_launch.toml"))
         .expect("the shipped scenario parses")
 }
 
-/// The first-launch scenario with every unit made perfectly reliable.
-pub fn first_launch_without_failures() -> Scenario {
-    let mut scenario = first_launch();
-    let never = sim::foundation::units::Hours(f64::INFINITY);
-    scenario.reactor.convertor_mtbf_h = never;
-    scenario.scrubber.mtbf_h = never;
-    scenario.oxygen_recovery.mtbf_h = never;
-    scenario
+/// The test ship: the slice 1 ship with hardware that never fails. Tests with
+/// hand-calculated answers run it, so tuning the game's scenario cannot break them.
+pub fn no_failures() -> Scenario {
+    toml::from_str(include_str!("../scenarios/no_failures.toml")).expect("the test ship parses")
 }
 
 /// Runs `scenario` with `seed` until everyone dies or `max_days` pass, returning every report.

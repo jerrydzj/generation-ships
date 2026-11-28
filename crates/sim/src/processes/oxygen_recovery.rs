@@ -44,39 +44,49 @@ pub fn run(
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
+
     use super::*;
     use crate::foundation::units::Moles;
-    use crate::test_support::{assert_close, launch_world};
+    use crate::state::fixtures;
+
+    fn accumulator(co2: f64) -> Inventory {
+        Inventory::new(&[(Substance::CO2, Moles(co2))])
+    }
+
+    fn transfer(substance: Substance, from: Place, to: Place, amount: f64) -> Change {
+        Change::transfer(substance, from, to, Moles(amount)).expect("a nonzero amount")
+    }
 
     #[test]
     fn processes_up_to_capacity_and_vents_the_rest() {
-        let mut world = launch_world();
-        world.ship.accumulator = Inventory::new(&[(Substance::CO2, Moles(10.0))]);
-        world.launch_atoms = world.atoms();
-        let cabin_o2_before = world.ship.cabin.air.get(Substance::O2);
-
-        let (changes, power) = run(
-            &world.ship.oxygen_recovery,
-            &world.ship.accumulator,
-            Fraction::ONE,
-        );
-        for change in &changes {
-            world.apply(change);
-        }
-
+        let recovery = fixtures::ship().oxygen_recovery;
+        let (changes, power) = run(&recovery, &accumulator(10.0), Fraction::ONE);
         // Two units × 4 mol/h: 8 mol processed, 2 mol vented.
-        let ship = &world.ship;
-        assert_close(
-            ship.oxygen_recovery.contents.get(Substance::C).0,
-            8.0,
-            1e-12,
+        let machine = Place::OxygenRecovery;
+        assert_eq!(
+            changes,
+            vec![
+                transfer(Substance::CO2, Place::Accumulator, machine, 8.0),
+                Change::react(Reaction::BoschNet, machine, Moles(8.0)).expect("nonzero"),
+                transfer(Substance::O2, machine, Place::Cabin, 8.0),
+                transfer(Substance::CO2, Place::Accumulator, Place::Space, 2.0),
+            ]
         );
-        assert_close(world.space.get(Substance::CO2).0, 2.0, 1e-12);
-        assert_close(ship.accumulator.get(Substance::CO2).0, 0.0, 1e-12);
-        let cabin_o2_gain = world.ship.cabin.air.get(Substance::O2) - cabin_o2_before;
-        assert_close(cabin_o2_gain.0, 8.0, 1e-9);
-        // 8 mol × 733.3 kJ/mol over one hour ≈ 1.63 kW.
-        assert_close(power.0, 1629.6, 0.5);
-        assert_eq!(world.audit(), Ok(()));
+        // 8 mol × 733.3 kJ/mol over one hour ≈ 1,629.5 W.
+        assert_abs_diff_eq!(power.0, 1629.5, epsilon = 0.1);
+    }
+
+    #[test]
+    fn nothing_is_vented_while_capacity_suffices() {
+        let recovery = fixtures::ship().oxygen_recovery;
+        let (changes, _) = run(&recovery, &accumulator(3.0), Fraction::ONE);
+        assert!(!changes.iter().any(|change| matches!(
+            change,
+            Change::Transfer {
+                to: Place::Space,
+                ..
+            }
+        )));
     }
 }

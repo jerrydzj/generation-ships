@@ -248,16 +248,10 @@ impl fmt::Display for CauseOfDeath {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
+
     use super::*;
     use crate::foundation::units::MMHG_PER_KPA;
-    use crate::test_support::assert_close;
-
-    #[test]
-    fn bvad_values_convert_to_moles() {
-        assert_close(o2_consumption().0 * 24.0, 27.97, 0.01);
-        assert_close(co2_production().0 * 24.0, 24.65, 0.01);
-        assert_close(respiratory_quotient(), 0.881, 0.001);
-    }
 
     fn sea_level() -> Atmosphere {
         Atmosphere {
@@ -268,34 +262,48 @@ mod tests {
     }
 
     #[test]
+    fn bvad_rates_convert_to_moles() {
+        assert_abs_diff_eq!(o2_consumption().0 * 24.0, 27.97, epsilon = 0.01);
+        assert_abs_diff_eq!(co2_production().0 * 24.0, 24.65, epsilon = 0.01);
+        assert_abs_diff_eq!(respiratory_quotient(), 0.881, epsilon = 0.001);
+    }
+
+    #[test]
     fn sea_level_air_gives_textbook_lung_and_blood_values() {
-        assert_close(alveolar_o2(&sea_level()).0, 13.9, 0.1);
+        assert_abs_diff_eq!(alveolar_o2(&sea_level()).0, 13.9, epsilon = 0.1);
         let blood = arterial_blood(&sea_level());
-        assert_close(blood.arterial_o2.mmhg(), 96.5, 1.0);
-        assert_close(blood.saturation.value(), 0.975, 0.002);
+        assert_abs_diff_eq!(blood.arterial_o2.mmhg(), 96.5, epsilon = 1.0);
+        assert_abs_diff_eq!(blood.saturation.value(), 0.975, epsilon = 0.002);
     }
 
     #[test]
     fn saturation_is_half_at_the_textbook_p50() {
         // P50, the pressure at 50% saturation, is about 26.9 mmHg for human blood.
         let half = saturation(Kilopascals(26.86 / MMHG_PER_KPA));
-        assert_close(half.value(), 0.5, 0.002);
+        assert_abs_diff_eq!(half.value(), 0.5, epsilon = 0.002);
     }
 
     #[test]
     fn saturation_is_90_percent_near_60_mmhg() {
-        let s = saturation(Kilopascals(60.0 / MMHG_PER_KPA));
-        assert_close(s.value(), 0.906, 0.002);
+        let ninety = saturation(Kilopascals(60.0 / MMHG_PER_KPA));
+        assert_abs_diff_eq!(ninety.value(), 0.906, epsilon = 0.002);
     }
 
     #[test]
     fn ramps_work_in_both_directions() {
         assert_eq!(SATURATION_RAMP.factor(0.95), Fraction::ONE);
-        assert_close(SATURATION_RAMP.factor(0.70).value(), 0.5, 1e-12);
+        assert_abs_diff_eq!(SATURATION_RAMP.factor(0.70).value(), 0.5, epsilon = 1e-12);
         assert_eq!(SATURATION_RAMP.factor(0.40), Fraction::ZERO);
         assert_eq!(CO2_RAMP.factor(0.3), Fraction::ONE);
-        assert_close(CO2_RAMP.factor(3.75).value(), 0.5, 1e-12);
+        assert_abs_diff_eq!(CO2_RAMP.factor(3.75).value(), 0.5, epsilon = 1e-12);
         assert_eq!(CO2_RAMP.factor(8.0), Fraction::ZERO);
+    }
+
+    #[test]
+    fn capacity_multiplies_the_two_factors() {
+        let half_saturation = Fraction::clamped(0.70);
+        let capacity = capacity(half_saturation, Kilopascals(3.75));
+        assert_abs_diff_eq!(capacity.value(), 0.25, epsilon = 1e-12);
     }
 
     #[test]

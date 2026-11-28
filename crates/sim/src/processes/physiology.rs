@@ -71,9 +71,8 @@ fn cause_of_death(exposure: Exposure) -> Option<CauseOfDeath> {
 mod tests {
     use super::*;
     use crate::foundation::units::Kilopascals;
-    use crate::state::change::Event;
     use crate::state::crew::Status;
-    use crate::test_support::launch_world;
+    use crate::state::fixtures;
 
     fn air(o2: f64, co2: f64) -> Atmosphere {
         Atmosphere {
@@ -83,7 +82,7 @@ mod tests {
         }
     }
 
-    /// The body after responding to `air` for `hours`.
+    /// The body after it responds to `air` for `hours`.
     fn after(body: &Body, air: &Atmosphere, hours: f64) -> Body {
         let Change::Respond {
             vital,
@@ -104,11 +103,23 @@ mod tests {
         }
     }
 
+    fn healthy() -> Body {
+        Body::new(&fixtures::sea_level_air())
+    }
+
+    #[test]
+    fn thin_air_impairs() {
+        // 14 kPa of O₂ puts saturation near 85%, below the 90% threshold.
+        assert_eq!(
+            after(&healthy(), &air(14.0, 0.04), 1.0).status(),
+            Status::Impaired
+        );
+    }
+
     #[test]
     fn one_hour_of_lethal_hypoxemia_kills() {
-        let body = Body::new(&air(21.2, 0.04));
         let thin_air = air(9.0, 0.04);
-        let half_hour = after(&body, &thin_air, 0.5);
+        let half_hour = after(&healthy(), &thin_air, 0.5);
         assert_eq!(half_hour.status(), Status::Unconscious);
         let hour = after(&half_hour, &thin_air, 0.5);
         assert!(matches!(
@@ -122,39 +133,38 @@ mod tests {
 
     #[test]
     fn exposure_resets_when_the_air_recovers() {
-        let body = Body::new(&air(21.2, 0.04));
-        let body = after(&body, &air(21.2, 12.0), 0.5);
+        let body = after(&healthy(), &air(21.2, 12.0), 0.5);
         let body = after(&body, &air(21.2, 0.04), 0.5);
         assert!(after(&body, &air(21.2, 12.0), 0.5).is_alive());
     }
 
     #[test]
-    fn thinning_air_impairs_then_kills_everyone() {
-        let mut world = launch_world();
-        let mut events = Vec::new();
-        for change in run(&world.crew, &air(14.0, 0.2), Tick(0)) {
-            events.extend(world.apply(&change));
-        }
-        assert_eq!(events.len(), 6);
-        assert!(events.iter().all(|event| matches!(
-            event,
-            Event::StatusChanged {
-                to: Status::Impaired,
+    fn the_longer_lethal_exposure_is_the_cause_of_death() {
+        let body = after(&healthy(), &air(21.2, 12.0), 0.5);
+        let body = after(&body, &air(9.0, 12.0), 0.5);
+        assert!(matches!(
+            body.vital,
+            Vital::Dead {
+                cause: CauseOfDeath::Hypercapnia,
                 ..
             }
-        )));
+        ));
+    }
 
-        events.clear();
-        for change in run(&world.crew, &air(9.0, 0.2), Tick(1)) {
-            events.extend(world.apply(&change));
-        }
-        assert!(events.iter().all(|event| matches!(
-            event,
-            Event::Died {
-                cause: CauseOfDeath::Hypoxemia,
+    #[test]
+    fn only_the_living_respond() {
+        let mut crew = fixtures::crew(2);
+        crew.members[0].body.vital = Vital::Dead {
+            cause: CauseOfDeath::Hypoxemia,
+            at: Tick::LAUNCH,
+        };
+        let changes = run(&crew, &fixtures::sea_level_air(), Tick::LAUNCH);
+        assert!(matches!(
+            changes.as_slice(),
+            [Change::Respond {
+                person: PersonId(1),
                 ..
-            }
-        )));
-        assert_eq!(world.crew.living_count(), 0);
+            }]
+        ));
     }
 }

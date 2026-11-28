@@ -10,9 +10,6 @@ use std::path::{Path, PathBuf};
 /// The layers, in order.
 const LAYERS: [&str; 5] = ["foundation", "laws", "state", "processes", "simulation"];
 
-/// Test-only helpers that any layer's tests may use.
-const TEST_SUPPORT: &str = "test_support";
-
 #[test]
 fn every_layer_uses_only_itself_and_the_layers_before_it() {
     for (rank, layer) in LAYERS.iter().enumerate() {
@@ -20,7 +17,7 @@ fn every_layer_uses_only_itself_and_the_layers_before_it() {
             let text = fs::read_to_string(&file).expect("source files are readable");
             for used in crate_paths(&text) {
                 assert!(
-                    LAYERS[..=rank].contains(&used) || used == TEST_SUPPORT,
+                    LAYERS[..=rank].contains(&used),
                     "{} uses `crate::{used}`, which is neither {layer} nor a layer before it",
                     file.display()
                 );
@@ -38,7 +35,7 @@ fn the_crate_holds_only_its_root_and_its_layers() {
         .collect();
     entries.sort();
     let mut expected: Vec<String> = LAYERS.iter().map(|&layer| layer.to_owned()).collect();
-    expected.extend(["lib.rs".to_owned(), format!("{TEST_SUPPORT}.rs")]);
+    expected.push("lib.rs".to_owned());
     expected.sort();
     assert_eq!(entries, expected);
 }

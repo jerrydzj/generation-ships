@@ -344,7 +344,10 @@ impl UnitBank {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
+
     use super::*;
+    use crate::state::fixtures;
 
     #[test]
     fn a_unit_returns_to_service_once_enough_work_is_done() {
@@ -353,5 +356,40 @@ mod tests {
         assert!(!unit.add_repair_work(Hours(5.0), Hours(8.0)));
         assert!(unit.add_repair_work(Hours(3.0), Hours(8.0)));
         assert!(unit.is_working());
+    }
+
+    #[test]
+    fn twenty_four_thirds_of_an_hour_finish_an_eight_hour_repair() {
+        // 24 × (8/24 h) falls short of 8 h by about 10⁻¹⁵ h in floating point.
+        let mut unit = Unit::Working;
+        unit.fail();
+        let finished_on = (1..=24).find(|_| unit.add_repair_work(Hours(8.0 / 24.0), Hours(8.0)));
+        assert_eq!(finished_on, Some(24));
+    }
+
+    #[test]
+    fn capacity_and_power_follow_working_units_and_power_share() {
+        let mut ship = fixtures::ship();
+        let half = Fraction::clamped(0.5);
+        assert_abs_diff_eq!(ship.scrubber.airflow(half).0, 36.4, epsilon = 1e-12);
+        assert_abs_diff_eq!(ship.scrubber.power_draw(half).0, 700.0, epsilon = 1e-12);
+
+        ship.oxygen_recovery.units.units[0].fail();
+        let capacity = ship.oxygen_recovery.capacity(Fraction::ONE);
+        assert_abs_diff_eq!(capacity.0, 4.0, epsilon = 1e-12);
+
+        for convertor in ship.reactor.convertors.units.iter_mut().take(6) {
+            convertor.fail();
+        }
+        assert_abs_diff_eq!(ship.reactor.available_power().0, 2500.0, epsilon = 1e-12);
+    }
+
+    #[test]
+    fn the_cabin_reports_the_pressures_of_its_air() {
+        let air = fixtures::cabin().atmosphere();
+        let expected = fixtures::sea_level_air();
+        assert_abs_diff_eq!(air.o2.0, expected.o2.0, epsilon = 1e-12);
+        assert_abs_diff_eq!(air.co2.0, expected.co2.0, epsilon = 1e-12);
+        assert_abs_diff_eq!(air.n2.0, expected.n2.0, epsilon = 1e-12);
     }
 }

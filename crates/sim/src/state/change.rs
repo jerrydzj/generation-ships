@@ -227,53 +227,52 @@ impl World {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
+
     use super::*;
     use crate::laws::chemistry::Element;
-    use crate::test_support::{assert_close, launch_world};
+    use crate::state::fixtures;
+    use crate::state::ship::Subsystem;
 
     fn transfer(substance: Substance, from: Place, to: Place, amount: f64) -> Change {
         Change::transfer(substance, from, to, Moles(amount)).expect("a nonzero amount")
     }
 
+    const SCRUBBER_UNIT: UnitRef = UnitRef {
+        subsystem: Subsystem::Scrubber,
+        index: 0,
+    };
+
     #[test]
     fn transfers_move_matter() {
-        let mut world = launch_world();
+        let mut world = fixtures::world(1);
         let cabin_co2 = world.ship.cabin.air.get(Substance::CO2);
-        world.apply(&transfer(
-            Substance::CO2,
-            Place::Cabin,
-            Place::Accumulator,
-            4.0,
-        ));
-        assert_close(
-            world.ship.cabin.air.get(Substance::CO2).0,
-            cabin_co2.0 - 4.0,
-            1e-12,
-        );
+        let move_four = transfer(Substance::CO2, Place::Cabin, Place::Accumulator, 4.0);
+        assert_eq!(world.apply(&move_four), None);
+        let now = world.ship.cabin.air.get(Substance::CO2);
+        assert_abs_diff_eq!(now.0, cabin_co2.0 - 4.0, epsilon = 1e-12);
         assert_eq!(world.ship.accumulator.get(Substance::CO2), Moles(4.0));
         assert_eq!(world.audit(), Ok(()));
     }
 
     #[test]
     fn reactions_conserve_atoms() {
-        let mut world = launch_world();
+        let mut world = fixtures::world(1);
         let oxygen_atoms = world.atoms().get(Element::O);
         let reaction = Change::react(Reaction::BoschNet, Place::Cabin, Moles(3.0));
         world.apply(&reaction.expect("a nonzero extent"));
         assert_eq!(world.ship.cabin.air.get(Substance::C), Moles(3.0));
-        assert_close(world.atoms().get(Element::O), oxygen_atoms, 1e-9);
+        assert_abs_diff_eq!(world.atoms().get(Element::O), oxygen_atoms, epsilon = 1e-9);
         assert_eq!(world.audit(), Ok(()));
     }
 
     #[test]
     fn open_places_may_go_negative() {
-        let mut world = launch_world();
+        let mut world = fixtures::world(1);
         let body = Place::Body(PersonId(0));
         world.apply(&transfer(Substance::CO2, body, Place::Cabin, 1.0));
-        assert_eq!(
-            world.crew.members[0].body.contents.get(Substance::CO2),
-            Moles(-1.0)
-        );
+        let body_co2 = world.crew.members[0].body.contents.get(Substance::CO2);
+        assert_eq!(body_co2, Moles(-1.0));
         assert_eq!(world.audit(), Ok(()));
     }
 
@@ -281,12 +280,109 @@ mod tests {
     #[should_panic(expected = "overdrawn")]
     #[cfg(debug_assertions)]
     fn overdrawing_a_closed_place_is_a_bug() {
-        let mut world = launch_world();
+        let mut world = fixtures::world(1);
         world.apply(&transfer(
             Substance::CO2,
             Place::Accumulator,
             Place::Cabin,
             1.0,
         ));
+    }
+
+    #[test]
+    fn zero_amounts_make_no_change() {
+        let none = Change::transfer(Substance::O2, Place::Cabin, Place::Space, Moles::ZERO);
+        assert_eq!(none, None);
+        assert_eq!(
+            Change::react(Reaction::BoschNet, Place::Cabin, Moles::ZERO),
+            None
+        );
+    }
+
+    #[test]
+    fn a_failure_stops_a_unit_and_is_told() {
+        let mut world = fixtures::world(1);
+        let event = world.apply(&Change::Fail {
+            unit: SCRUBBER_UNIT,
+        });
+        assert_eq!(
+            event,
+            Some(Event::UnitFailed {
+                unit: SCRUBBER_UNIT
+            })
+        );
+        assert_eq!(world.ship.scrubber.units.working(), 1);
+    }
+
+    #[test]
+    fn a_repair_is_told_only_when_it_finishes() {
+        let mut world = fixtures::world(1);
+        world.apply(&Change::Fail {
+            unit: SCRUBBER_UNIT,
+        });
+        let repair = |work| Change::Repair {
+            unit: SCRUBBER_UNIT,
+            by: PersonId(0),
+            work: Hours(work),
+        };
+        assert_eq!(world.apply(&repair(5.0)), None);
+        assert_eq!(
+            world.apply(&repair(3.0)),
+            Some(Event::UnitRepaired {
+                unit: SCRUBBER_UNIT,
+                by: PersonId(0),
+            })
+        );
+        assert_eq!(world.ship.scrubber.units.working(), 2);
+    }
+
+    #[test]
+    #[should_panic(expected = "sealed")]
+    fn repairing_a_sealed_unit_is_a_bug() {
+        let mut world = fixtures::world(1);
+        let convertor = UnitRef {
+            subsystem: Subsystem::Reactor,
+            index: 0,
+        };
+        world.apply(&Change::Fail { unit: convertor });
+        world.apply(&Change::Repair {
+            unit: convertor,
+            by: PersonId(0),
+            work: Hours(8.0),
+        });
+    }
+
+    #[test]
+    fn a_response_tells_a_change_of_status_or_a_death() {
+        let mut world = fixtures::world(1);
+        let person = PersonId(0);
+        let body = world.crew.members[0].body;
+        let respond = |vital, capacity| Change::Respond {
+            person,
+            vital,
+            blood: body.blood,
+            capacity,
+            exposure: body.exposure,
+        };
+        assert_eq!(world.apply(&respond(Vital::Alive, Fraction::ONE)), None);
+        assert_eq!(
+            world.apply(&respond(Vital::Alive, Fraction::clamped(0.5))),
+            Some(Event::StatusChanged {
+                person,
+                from: Status::Unimpaired,
+                to: Status::Impaired,
+            })
+        );
+        let dead = Vital::Dead {
+            cause: CauseOfDeath::Hypoxemia,
+            at: world.now,
+        };
+        assert_eq!(
+            world.apply(&respond(dead, Fraction::ZERO)),
+            Some(Event::Died {
+                person,
+                cause: CauseOfDeath::Hypoxemia,
+            })
+        );
     }
 }

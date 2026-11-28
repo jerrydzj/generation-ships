@@ -47,40 +47,49 @@ fn failure_probability(mtbf: Hours, duration: Hours) -> f64 {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use crate::test_support::{assert_close, launch_world};
+    use approx::assert_abs_diff_eq;
 
-    #[test]
-    fn hourly_failure_probability_follows_from_mtbf() {
-        assert_close(
-            failure_probability(Hours(8760.0), Hours(1.0)),
-            1.0 / 8760.0,
-            1e-8,
-        );
-        assert_close(
-            failure_probability(Hours(f64::INFINITY), Hours(1.0)),
-            0.0,
-            0.0,
-        );
+    use super::*;
+    use crate::state::fixtures;
+
+    /// The slice 1 ship with only its two scrubber units, which fail every `mtbf` on average.
+    fn scrubbers_only(mtbf: Hours) -> Ship {
+        let mut ship = fixtures::ship();
+        ship.reactor.convertors.units.clear();
+        ship.oxygen_recovery.units.units.clear();
+        ship.scrubber.units.spec.mtbf = mtbf;
+        ship
     }
 
     #[test]
-    fn failures_happen_at_the_rate_mtbf_implies() {
-        let mut ship = launch_world().ship;
-        ship.scrubber.units.spec.mtbf = Hours(100.0);
+    fn hourly_failure_probability_follows_from_mtbf() {
+        // For a one-year MTBF, 1 − e^(−1/8760) ≈ 1/8760.
+        let yearly = failure_probability(Hours(8760.0), Hours(1.0));
+        assert_abs_diff_eq!(yearly, 1.0 / 8760.0, epsilon = 1e-8);
+        assert_abs_diff_eq!(failure_probability(Hours(f64::INFINITY), Hours(1.0)), 0.0);
+    }
+
+    #[test]
+    fn units_fail_at_the_rate_their_mtbf_implies() {
+        let ship = scrubbers_only(Hours(20.0));
         let randomness = Randomness::new(1);
-        let scrubber_failures = (0..100_000)
-            .flat_map(|tick| run(&ship, &randomness, Tick(tick)))
-            .filter(|change| {
-                matches!(change, Change::Fail { unit } if unit.subsystem == Subsystem::Scrubber)
-            })
-            .count();
-        // Two units for 100,000 hours at p = 1 − e^(−1/100) per hour: about 1,990 failures,
-        // with a standard deviation of about 45.
-        assert_close(
-            f64::from(u32::try_from(scrubber_failures).unwrap()),
-            1990.0,
-            200.0,
-        );
+        let failures: usize = (0..20_000)
+            .map(|tick| run(&ship, &randomness, Tick(tick)).len())
+            .sum();
+        // Two units for 20,000 hours at p = 1 − e^(−1/20) ≈ 0.0488 per hour: about 1,951
+        // failures, with a standard deviation of about 43.
+        assert_abs_diff_eq!(failures as f64, 1951.0, epsilon = 200.0);
+    }
+
+    #[test]
+    fn failed_units_do_not_fail_again() {
+        let mut ship = scrubbers_only(Hours(1e-9));
+        ship.scrubber.units.units[0].fail();
+        let changes = run(&ship, &Randomness::new(1), Tick::LAUNCH);
+        let unit = UnitRef {
+            subsystem: Subsystem::Scrubber,
+            index: 1,
+        };
+        assert_eq!(changes, vec![Change::Fail { unit }]);
     }
 }

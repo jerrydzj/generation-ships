@@ -35,46 +35,79 @@ pub fn run(crew: &Crew, cabin: &Cabin) -> Vec<Change> {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
+
     use super::*;
     use crate::foundation::time::Tick;
-    use crate::foundation::units::Kilograms;
+    use crate::foundation::units::Moles;
     use crate::laws::biology::CauseOfDeath;
-    use crate::state::crew::Vital;
-    use crate::test_support::{assert_close, launch_world};
+    use crate::state::crew::{PersonId, Vital};
+    use crate::state::fixtures;
+    use crate::state::matter::Inventory;
 
-    fn cabin_mass(cabin: &Cabin, substance: Substance) -> Kilograms {
-        let amount = cabin.air.get(substance);
-        Kilograms(amount.0 * substance.molar_mass().0 / 1000.0)
+    /// One hour of one person's O₂ intake and CO₂ output, from the BVAD rates.
+    fn hourly() -> (Moles, Moles) {
+        (
+            biology::o2_consumption() * TICK,
+            biology::co2_production() * TICK,
+        )
+    }
+
+    fn transfer(substance: Substance, from: Place, to: Place, amount: Moles) -> Change {
+        Change::transfer(substance, from, to, amount).expect("a nonzero amount")
     }
 
     #[test]
-    fn one_person_day_matches_bvad() {
-        let mut world = launch_world();
-        world.crew.members.truncate(1);
-        let (o2_before, co2_before) = (
-            cabin_mass(&world.ship.cabin, Substance::O2),
-            cabin_mass(&world.ship.cabin, Substance::CO2),
+    fn each_living_person_takes_an_hour_of_oxygen_and_returns_an_hour_of_co2() {
+        let (o2, co2) = hourly();
+        let body = |id| Place::Body(PersonId(id));
+        assert_eq!(
+            run(&fixtures::crew(2), &fixtures::cabin()),
+            vec![
+                transfer(Substance::O2, Place::Cabin, body(0), o2),
+                transfer(Substance::CO2, body(0), Place::Cabin, co2),
+                transfer(Substance::O2, Place::Cabin, body(1), o2),
+                transfer(Substance::CO2, body(1), Place::Cabin, co2),
+            ]
         );
-        for _ in 0..24 {
-            for change in run(&world.crew, &world.ship.cabin) {
-                world.apply(&change);
-            }
-        }
-        let o2_used = o2_before - cabin_mass(&world.ship.cabin, Substance::O2);
-        let co2_added = cabin_mass(&world.ship.cabin, Substance::CO2) - co2_before;
-        assert_close(o2_used.0, 0.895, 1e-9);
-        assert_close(co2_added.0, 1.085, 1e-9);
     }
 
     #[test]
     fn the_dead_do_not_breathe() {
-        let mut world = launch_world();
-        for person in &mut world.crew.members {
-            person.body.vital = Vital::Dead {
-                cause: CauseOfDeath::Hypoxemia,
-                at: Tick::LAUNCH,
-            };
+        let mut crew = fixtures::crew(2);
+        crew.members[0].body.vital = Vital::Dead {
+            cause: CauseOfDeath::Hypoxemia,
+            at: Tick::LAUNCH,
+        };
+        let changes = run(&crew, &fixtures::cabin());
+        assert_eq!(changes.len(), 2);
+        assert!(changes.iter().all(|change| matches!(
+            change,
+            Change::Transfer { from, to, .. }
+                if *from == Place::Body(PersonId(1)) || *to == Place::Body(PersonId(1))
+        )));
+    }
+
+    #[test]
+    fn a_cabin_short_of_oxygen_shares_out_what_is_left() {
+        // One and a half hours of one person's O₂ for two people: the first takes a full
+        // hour's worth, the second takes the remaining half and exhales half the CO₂.
+        let (o2, co2) = hourly();
+        let cabin = Cabin {
+            air: Inventory::new(&[(Substance::O2, o2 * 1.5)]),
+            ..fixtures::cabin()
+        };
+        let amounts: Vec<f64> = run(&fixtures::crew(2), &cabin)
+            .into_iter()
+            .map(|change| match change {
+                Change::Transfer { amount, .. } => amount.0,
+                other => panic!("breathing made {other:?}"),
+            })
+            .collect();
+        let expected = [o2.0, co2.0, o2.0 * 0.5, co2.0 * 0.5];
+        assert_eq!(amounts.len(), expected.len());
+        for (amount, expected) in amounts.into_iter().zip(expected) {
+            assert_abs_diff_eq!(amount, expected, epsilon = 1e-12);
         }
-        assert_eq!(run(&world.crew, &world.ship.cabin), Vec::new());
     }
 }

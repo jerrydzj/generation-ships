@@ -209,20 +209,48 @@ impl Body {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use crate::foundation::units::Kilopascals;
+    use approx::assert_abs_diff_eq;
 
-    fn air(o2: f64, co2: f64) -> Atmosphere {
-        Atmosphere {
-            o2: Kilopascals(o2),
-            co2: Kilopascals(co2),
-            n2: Kilopascals(80.06),
-        }
-    }
+    use super::*;
+    use crate::state::fixtures;
 
     #[test]
     fn sea_level_air_leaves_a_body_unimpaired() {
-        let body = Body::new(&air(21.2, 0.04));
+        let body = Body::new(&fixtures::sea_level_air());
         assert_eq!(body.status(), Status::Unimpaired);
+    }
+
+    #[test]
+    fn status_follows_capacity_until_death() {
+        let mut body = Body::new(&fixtures::sea_level_air());
+        body.capacity = Fraction::clamped(0.5);
+        assert_eq!(body.status(), Status::Impaired);
+        body.capacity = Fraction::ZERO;
+        assert_eq!(body.status(), Status::Unconscious);
+        body.vital = Vital::Dead {
+            cause: CauseOfDeath::Hypoxemia,
+            at: Tick::LAUNCH,
+        };
+        assert_eq!(body.status(), Status::Dead);
+    }
+
+    #[test]
+    fn performance_is_proficiency_times_capacity() {
+        let mut person = fixtures::person(0);
+        let proficiency = Fraction::new(0.8).expect("a valid proficiency");
+        person
+            .proficiencies
+            .insert(Subsystem::Scrubber, proficiency);
+        person.body.capacity = Fraction::clamped(0.5);
+        assert_abs_diff_eq!(person.performance(Subsystem::Scrubber).value(), 0.4);
+        assert_eq!(
+            person.performance(Subsystem::OxygenRecovery),
+            Fraction::ZERO
+        );
+    }
+
+    #[test]
+    fn an_eight_hour_workday_is_a_third_of_every_hour() {
+        assert_abs_diff_eq!(fixtures::crew(1).duty_fraction(), 1.0 / 3.0);
     }
 }

@@ -218,14 +218,15 @@ static BOSCH_NET: Equation = Equation {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
+
     use super::*;
-    use crate::test_support::assert_close;
 
     #[test]
     fn molar_masses_match_reference_values() {
-        assert_close(Substance::O2.molar_mass().0, 31.998, 1e-9);
-        assert_close(Substance::CO2.molar_mass().0, 44.009, 1e-9);
-        assert_close(Substance::N2.molar_mass().0, 28.014, 1e-9);
+        assert_abs_diff_eq!(Substance::O2.molar_mass().0, 31.998, epsilon = 1e-9);
+        assert_abs_diff_eq!(Substance::CO2.molar_mass().0, 44.009, epsilon = 1e-9);
+        assert_abs_diff_eq!(Substance::N2.molar_mass().0, 28.014, epsilon = 1e-9);
     }
 
     #[test]
@@ -241,8 +242,9 @@ mod tests {
     #[test]
     fn atoms_count_each_element() {
         let atoms = Atoms::of(Substance::CO2, Moles(2.0));
-        assert_close(atoms.get(Element::C), 2.0, 0.0);
-        assert_close(atoms.get(Element::O), 4.0, 0.0);
+        assert_abs_diff_eq!(atoms.get(Element::C), 2.0);
+        assert_abs_diff_eq!(atoms.get(Element::O), 4.0);
+        assert_abs_diff_eq!(atoms.get(Element::N), 0.0);
     }
 
     #[test]
@@ -256,5 +258,14 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn net_coefficients_count_products_up_and_reactants_down() {
+        let bosch = Reaction::BoschNet.equation();
+        assert_abs_diff_eq!(bosch.net_coefficient(Substance::CO2), -1.0);
+        assert_abs_diff_eq!(bosch.net_coefficient(Substance::C), 1.0);
+        assert_abs_diff_eq!(bosch.net_coefficient(Substance::O2), 1.0);
+        assert_abs_diff_eq!(bosch.net_coefficient(Substance::N2), 0.0);
     }
 }

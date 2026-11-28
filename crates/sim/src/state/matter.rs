@@ -70,9 +70,10 @@ pub(super) fn assert_valid_amount(amount: Moles) {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
+
     use super::*;
     use crate::laws::chemistry::Element;
-    use crate::test_support::assert_close;
 
     #[test]
     fn an_inventory_holds_what_it_is_given() {
@@ -80,8 +81,8 @@ mod tests {
             Inventory::new(&[(Substance::CO2, Moles(2.0)), (Substance::O2, Moles(1.0))]);
         assert_eq!(inventory.get(Substance::CO2), Moles(2.0));
         assert_eq!(inventory.get(Substance::N2), Moles::ZERO);
-        assert_close(inventory.atoms().get(Element::O), 6.0, 0.0);
-        assert_close(inventory.atoms().get(Element::C), 2.0, 0.0);
+        assert_abs_diff_eq!(inventory.atoms().get(Element::O), 6.0);
+        assert_abs_diff_eq!(inventory.atoms().get(Element::C), 2.0);
     }
 
     #[test]

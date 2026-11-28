@@ -38,25 +38,28 @@ pub fn allocate(ship: &Ship) -> PowerBudget {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
+
     use super::*;
-    use crate::test_support::{assert_close, launch_world};
+    use crate::state::fixtures;
 
     #[test]
     fn a_healthy_reactor_covers_the_whole_demand() {
-        let budget = allocate(&launch_world().ship);
-        assert_close(budget.available.0, 10_000.0, 1e-9);
-        // Scrubbers 2 × 700 W, plus O₂ recovery at full capacity 2 × 815 W.
-        assert_close(budget.demand.0, 3029.6, 0.5);
+        let budget = allocate(&fixtures::ship());
+        assert_abs_diff_eq!(budget.available.0, 10_000.0, epsilon = 1e-9);
+        // Scrubbers 2 × 700 W, plus O₂ recovery at full capacity:
+        // 8 mol/h × 4 × 96,485 C/mol × 1.9 V ÷ 3,600 s ≈ 1,629.5 W.
+        assert_abs_diff_eq!(budget.demand.0, 3029.5, epsilon = 0.1);
         assert_eq!(budget.share, Fraction::ONE);
     }
 
     #[test]
     fn a_shortfall_gives_every_machine_the_same_share() {
-        let mut ship = launch_world().ship;
+        let mut ship = fixtures::ship();
         for convertor in ship.reactor.convertors.units.iter_mut().take(6) {
             convertor.fail();
         }
-        let budget = allocate(&ship);
-        assert_close(budget.share.value(), 2500.0 / 3029.6, 1e-3);
+        // Two convertors supply 2,500 W of the 3,029.5 W demanded.
+        assert_abs_diff_eq!(allocate(&ship).share.value(), 0.8252, epsilon = 1e-4);
     }
 }

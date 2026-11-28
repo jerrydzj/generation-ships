@@ -25,9 +25,6 @@ pub mod processes;
 pub mod simulation;
 pub mod state;
 
-#[cfg(test)]
-mod test_support;
-
 pub use simulation::report::TickReport;
 pub use simulation::scenario::{Scenario, ScenarioError};
 pub use simulation::sim::Sim;

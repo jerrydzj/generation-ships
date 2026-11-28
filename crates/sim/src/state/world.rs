@@ -155,3 +155,31 @@ impl fmt::Display for AuditError {
 }
 
 impl std::error::Error for AuditError {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::state::fixtures;
+
+    #[test]
+    fn a_world_at_launch_passes_the_audit() {
+        assert_eq!(fixtures::world(6).audit(), Ok(()));
+    }
+
+    #[test]
+    fn the_audit_catches_matter_created_from_nothing() {
+        let mut world = fixtures::world(6);
+        world.ship.accumulator.adjust(Substance::CO2, Moles(1.0));
+        let error = world.audit().expect_err("one mole of CO₂ appeared");
+        assert!(error.to_string().starts_with("C atoms drifted"), "{error}");
+    }
+
+    #[test]
+    fn the_audit_catches_a_closed_place_holding_a_negative_amount() {
+        let mut world = fixtures::world(6);
+        world.ship.accumulator.adjust(Substance::CO2, Moles(-1.0));
+        world.ship.cabin.air.adjust(Substance::CO2, Moles(1.0));
+        let error = world.audit().expect_err("the accumulator is overdrawn");
+        assert_eq!(error.to_string(), "accumulator holds -1 mol of CO₂");
+    }
+}

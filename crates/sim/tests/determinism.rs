@@ -36,7 +36,11 @@ fn different_seeds_give_different_failures() {
 #[test]
 fn the_world_is_plain_serializable_data() {
     let (sim, _) = common::run_voyage(&common::first_launch(), 7, 30);
-    let json = serde_json::to_value(sim.world()).expect("the world serializes");
+    let world = sim.world();
+    let json = serde_json::to_value(world).expect("the world serializes");
     assert_eq!(json["now"], 30 * 24);
-    assert_eq!(json["crew"]["members"][0]["name"], "Amara Osei");
+    assert_eq!(
+        json["crew"]["members"][0]["name"],
+        world.crew.members[0].name
+    );
 }

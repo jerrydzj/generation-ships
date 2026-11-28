@@ -73,27 +73,38 @@ pub fn well_mixed_removal(processed: CubicMeters, volume: CubicMeters) -> Fracti
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
+
     use super::*;
-    use crate::test_support::assert_close;
 
     #[test]
     fn one_kilopascal_of_gas_in_the_cabin_is_about_405_moles() {
         let moles = amount(Kilopascals(1.0), Kelvin(297.2), CubicMeters(1000.0));
-        assert_close(moles.0, 404.7, 0.1);
+        assert_abs_diff_eq!(moles.0, 404.7, epsilon = 0.1);
         let back = pressure(moles, Kelvin(297.2), CubicMeters(1000.0));
-        assert_close(back.0, 1.0, 1e-12);
-    }
-
-    #[test]
-    fn processing_the_whole_volume_once_removes_1_minus_1_over_e() {
-        let removed = well_mixed_removal(CubicMeters(1000.0), CubicMeters(1000.0));
-        assert_close(removed.value(), 1.0 - (-1.0_f64).exp(), 1e-15);
-        assert_close(removed.value(), 0.632, 0.001);
+        assert_abs_diff_eq!(back.0, 1.0, epsilon = 1e-12);
     }
 
     #[test]
     fn electrolysis_at_1_9_volts_costs_about_733_kj_per_mole_of_oxygen() {
         let energy = electrochemical_energy(4.0, Volts(1.9));
-        assert_close(energy.0 / 1000.0, 733.3, 0.1);
+        assert_abs_diff_eq!(energy.0 / 1000.0, 733.3, epsilon = 0.1);
+    }
+
+    #[test]
+    fn processing_the_whole_volume_once_removes_63_percent() {
+        // 1 − 1/e ≈ 0.632: the classic result for one volume of well-mixed air processed.
+        let removed = well_mixed_removal(CubicMeters(1000.0), CubicMeters(1000.0));
+        assert_abs_diff_eq!(removed.value(), 0.632, epsilon = 0.001);
+    }
+
+    #[test]
+    fn partial_pressures_add_up_to_the_total() {
+        let air = Atmosphere {
+            o2: Kilopascals(21.2),
+            co2: Kilopascals(0.04),
+            n2: Kilopascals(80.06),
+        };
+        assert_abs_diff_eq!(air.total().0, 101.3, epsilon = 1e-9);
     }
 }

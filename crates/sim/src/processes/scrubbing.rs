@@ -21,35 +21,38 @@ pub fn run(scrubber: &Scrubber, cabin: &Cabin, power_share: Fraction) -> (Vec<Ch
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
+
     use super::*;
-    use crate::processes::breathing;
-    use crate::test_support::{assert_close, launch_world};
+    use crate::foundation::units::CubicMeters;
+    use crate::state::fixtures;
+
+    /// The CO₂ the scrubber captured, and the power it drew, given `power_share`.
+    fn scrub(power_share: Fraction) -> (f64, Watts) {
+        let ship = fixtures::ship();
+        let (changes, power) = run(&ship.scrubber, &ship.cabin, power_share);
+        let captured = match changes.as_slice() {
+            [Change::Transfer { amount, .. }] => amount.0,
+            other => panic!("scrubbing made {other:?}"),
+        };
+        (captured, power)
+    }
 
     #[test]
-    fn cabin_co2_settles_where_capture_equals_exhalation() {
-        let mut world = launch_world();
-        for _ in 0..24 * 20 {
-            for change in breathing::run(&world.crew, &world.ship.cabin) {
-                world.apply(&change);
-            }
-            let (changes, _) = run(&world.ship.scrubber, &world.ship.cabin, Fraction::ONE);
-            for change in &changes {
-                world.apply(change);
-            }
-            let captured = world.ship.accumulator.get(Substance::CO2);
-            let vent = Change::transfer(Substance::CO2, Place::Accumulator, Place::Space, captured);
-            world.apply(&vent.expect("the scrubber captured some CO₂"));
-        }
-        // At equilibrium, capture (airflow × CO₂ per m³) equals six people's exhalation,
-        // which puts cabin CO₂ at production × RT / airflow ≈ 0.21 kPa.
-        assert_close(world.ship.cabin.atmosphere().co2.0, 0.209, 0.01);
+    fn two_units_strip_the_co2_from_72_8_m3_of_air_an_hour() {
+        let co2 = fixtures::cabin().air.get(Substance::CO2);
+        let removed = physics::well_mixed_removal(CubicMeters(72.8), CubicMeters(1000.0));
+        let (captured, power) = scrub(Fraction::ONE);
+        assert_abs_diff_eq!(captured, co2.0 * removed.value(), epsilon = 1e-12);
+        assert_abs_diff_eq!(power.0, 1400.0, epsilon = 1e-12);
     }
 
     #[test]
     fn half_power_halves_the_airflow_and_the_draw() {
-        let world = launch_world();
-        let scrubber = &world.ship.scrubber;
-        let half = Fraction::clamped(0.5);
-        assert_close(scrubber.power_draw(half).0, 700.0, 1e-9);
+        let co2 = fixtures::cabin().air.get(Substance::CO2);
+        let removed = physics::well_mixed_removal(CubicMeters(36.4), CubicMeters(1000.0));
+        let (captured, power) = scrub(Fraction::clamped(0.5));
+        assert_abs_diff_eq!(captured, co2.0 * removed.value(), epsilon = 1e-12);
+        assert_abs_diff_eq!(power.0, 700.0, epsilon = 1e-12);
     }
 }

@@ -42,75 +42,98 @@ pub fn run(ship: &Ship, crew: &Crew) -> Vec<Change> {
 
 #[cfg(test)]
 mod tests {
+    use approx::assert_abs_diff_eq;
+
     use super::*;
-    use crate::state::change::Event;
     use crate::state::crew::PersonId;
-    use crate::state::world::World;
-    use crate::test_support::launch_world;
+    use crate::state::fixtures;
 
-    /// Hours of repairs until the first failed unit of `subsystem` works again.
-    fn hours_to_repair(world: &mut World, subsystem: Subsystem) -> Option<u32> {
-        world.ship.units_mut(subsystem).units[0].fail();
-        for hour in 1..=1000 {
-            let events: Vec<Event> = run(&world.ship, &world.crew)
-                .iter()
-                .filter_map(|change| world.apply(change))
-                .collect();
-            if !events.is_empty() {
-                return Some(hour);
-            }
-        }
-        None
-    }
-
-    fn set_proficiency(world: &mut World, person: u32, value: f64) {
-        let proficiency = Fraction::new(value).expect("valid proficiency");
-        world.crew.members[person as usize]
+    /// A crew of `size` where person 0 maintains the scrubber at `proficiency`.
+    fn crew_with_scrubber_worker(size: u32, proficiency: f64) -> Crew {
+        let mut crew = fixtures::crew(size);
+        let worker = &mut crew.members[0];
+        worker.assignment = Some(Subsystem::Scrubber);
+        let proficiency = Fraction::new(proficiency).expect("a valid proficiency");
+        worker
             .proficiencies
             .insert(Subsystem::Scrubber, proficiency);
+        crew
+    }
+
+    /// The slice 1 ship with the first `count` scrubber units failed.
+    fn ship_with_failed_scrubbers(count: usize) -> Ship {
+        let mut ship = fixtures::ship();
+        for unit in ship.scrubber.units.units.iter_mut().take(count) {
+            unit.fail();
+        }
+        ship
+    }
+
+    /// The work each change adds.
+    fn work(changes: &[Change]) -> Vec<f64> {
+        changes
+            .iter()
+            .map(|change| match change {
+                Change::Repair { work, .. } => work.0,
+                other => panic!("repairs made {other:?}"),
+            })
+            .collect()
     }
 
     #[test]
-    fn full_performance_finishes_an_eight_hour_repair_in_one_day() {
-        let mut world = launch_world();
-        set_proficiency(&mut world, 0, 1.0);
-        assert_eq!(hours_to_repair(&mut world, Subsystem::Scrubber), Some(24));
+    fn a_worker_adds_their_duty_share_of_each_hour_scaled_by_performance() {
+        // An 8-hour workday is a third of every hour; half proficiency halves the work.
+        let ship = ship_with_failed_scrubbers(1);
+        let full = run(&ship, &crew_with_scrubber_worker(1, 1.0));
+        let half = run(&ship, &crew_with_scrubber_worker(1, 0.5));
+        assert_eq!(work(&full).len(), 1);
+        assert_abs_diff_eq!(work(&full)[0], 1.0 / 3.0, epsilon = 1e-12);
+        assert_abs_diff_eq!(work(&half)[0], 1.0 / 6.0, epsilon = 1e-12);
     }
 
     #[test]
-    fn half_performance_takes_two_days() {
-        let mut world = launch_world();
-        set_proficiency(&mut world, 0, 0.5);
-        assert_eq!(hours_to_repair(&mut world, Subsystem::Scrubber), Some(48));
-    }
-
-    #[test]
-    fn sealed_units_are_never_repaired() {
-        let mut world = launch_world();
-        assert_eq!(hours_to_repair(&mut world, Subsystem::Reactor), None);
+    fn one_worker_takes_one_failed_unit_in_order() {
+        let changes = run(
+            &ship_with_failed_scrubbers(2),
+            &crew_with_scrubber_worker(1, 1.0),
+        );
+        assert!(matches!(
+            changes.as_slice(),
+            [Change::Repair {
+                unit: UnitRef { index: 0, .. },
+                by: PersonId(0),
+                ..
+            }]
+        ));
     }
 
     #[test]
     fn unconscious_workers_leave_the_job_to_conscious_ones() {
-        let mut world = launch_world();
-        world.crew.members[0].body.capacity = Fraction::ZERO;
-        world.ship.scrubber.units.units[0].fail();
-        let mut events = Vec::new();
-        for _ in 0..1000 {
-            for change in run(&world.ship, &world.crew) {
-                events.extend(world.apply(&change));
-            }
-        }
-        // Amara (person 0) is unconscious, so Dalia (person 3) does the repair.
-        assert_eq!(
-            events,
-            vec![Event::UnitRepaired {
-                unit: UnitRef {
-                    subsystem: Subsystem::Scrubber,
-                    index: 0
-                },
-                by: PersonId(3),
+        let mut crew = crew_with_scrubber_worker(2, 1.0);
+        crew.members[1].assignment = Some(Subsystem::Scrubber);
+        crew.members[1]
+            .proficiencies
+            .insert(Subsystem::Scrubber, Fraction::ONE);
+        crew.members[0].body.capacity = Fraction::ZERO;
+        let changes = run(&ship_with_failed_scrubbers(1), &crew);
+        assert!(matches!(
+            changes.as_slice(),
+            [Change::Repair {
+                by: PersonId(1),
+                ..
             }]
-        );
+        ));
+    }
+
+    #[test]
+    fn sealed_units_are_never_repaired() {
+        let mut ship = fixtures::ship();
+        ship.reactor.convertors.units[0].fail();
+        let mut crew = fixtures::crew(1);
+        crew.members[0].assignment = Some(Subsystem::Reactor);
+        crew.members[0]
+            .proficiencies
+            .insert(Subsystem::Reactor, Fraction::ONE);
+        assert_eq!(run(&ship, &crew), Vec::new());
     }
 }
