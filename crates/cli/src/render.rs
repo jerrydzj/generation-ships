@@ -120,11 +120,11 @@ pub fn event_lines(world: &World, report: &TickReport) -> Vec<String> {
 pub fn summary(launch: &World, world: &World) -> String {
     let mut out = String::from("\n");
     if world.crew.living_count() == 0 {
+        let lost_at = last_death(world).unwrap_or(world.now);
         let _ = writeln!(
             out,
-            "Ship lost at {}, {} hours after launch.",
-            last_death(world).unwrap_or(world.now),
-            world.now.0
+            "Ship lost at {lost_at}, {} hours after launch.",
+            lost_at.0
         );
     } else {
         let _ = writeln!(
