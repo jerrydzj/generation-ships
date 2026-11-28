@@ -24,9 +24,12 @@ pub fn run(ship: &Ship, randomness: &Randomness, now: Tick) -> Vec<Change> {
         let bank = ship.units(subsystem);
         let probability = failure_probability(bank.spec.mtbf, TICK);
         for (index, unit) in (0_u32..).zip(&bank.units) {
+            if !unit.is_working() {
+                continue;
+            }
             let unit_ref = UnitRef { subsystem, index };
-            let draw = || randomness.uniform(Decision::UnitFailure, subject(unit_ref), now);
-            if unit.is_working() && draw() < probability {
+            let draw = randomness.uniform(Decision::UnitFailure, subject(unit_ref), now);
+            if draw < probability {
                 changes.push(Change::Fail { unit: unit_ref });
             }
         }
