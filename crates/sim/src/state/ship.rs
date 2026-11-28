@@ -78,7 +78,7 @@ impl Ship {
     }
 
     /// The bank of units of `subsystem`, for changing their state.
-    pub fn bank_mut(&mut self, subsystem: Subsystem) -> &mut UnitBank {
+    pub(super) fn bank_mut(&mut self, subsystem: Subsystem) -> &mut UnitBank {
         match subsystem {
             Subsystem::Reactor => &mut self.reactor.bank,
             Subsystem::Scrubber => &mut self.scrubber.bank,
@@ -99,6 +99,20 @@ pub struct Cabin {
 }
 
 impl Cabin {
+    /// A cabin of `volume` at `temperature`, holding air with the partial pressures `air`.
+    pub fn new(volume: CubicMeters, temperature: Kelvin, air: &Atmosphere) -> Self {
+        let amount = |pressure| physics::amount(pressure, temperature, volume);
+        Self {
+            volume,
+            temperature,
+            air: Inventory::new(&[
+                (Substance::O2, amount(air.o2)),
+                (Substance::CO2, amount(air.co2)),
+                (Substance::N2, amount(air.n2)),
+            ]),
+        }
+    }
+
     /// The air's partial pressures, computed from its gas amounts.
     pub fn atmosphere(&self) -> Atmosphere {
         let pressure =
@@ -279,7 +293,7 @@ impl Unit {
     }
 
     /// Takes the unit out of service with no repair work done.
-    pub fn fail(&mut self) {
+    pub(super) fn fail(&mut self) {
         *self = Self::Failed {
             repair_done: Hours::ZERO,
         };
@@ -290,7 +304,7 @@ impl Unit {
     ///
     /// A tolerance of a few microseconds absorbs floating-point rounding, so that
     /// 24 × (1/3 hour) completes an 8-hour repair instead of falling short by 10⁻¹⁵ h.
-    pub fn add_repair_work(&mut self, work: Hours, required: Hours) -> bool {
+    pub(super) fn add_repair_work(&mut self, work: Hours, required: Hours) -> bool {
         const ROUNDING_TOLERANCE: Hours = Hours(1e-9);
         let Self::Failed { repair_done } = self else {
             return false;

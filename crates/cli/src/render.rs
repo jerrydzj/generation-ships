@@ -187,7 +187,7 @@ pub fn summary(launch: &World, world: &World) -> String {
         .map(|&element| {
             format!(
                 "{element:?} {:+.0e} mol",
-                now.get(element) - world.launch_atoms.get(element)
+                now.get(element) - world.launch_atoms().get(element)
             )
         })
         .collect();

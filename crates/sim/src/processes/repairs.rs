@@ -64,7 +64,7 @@ mod tests {
     fn ship_with_failed_scrubbers(count: usize) -> Ship {
         let mut ship = fixtures::ship();
         for unit in ship.scrubber.bank.units.iter_mut().take(count) {
-            unit.fail();
+            *unit = fixtures::FAILED;
         }
         ship
     }
@@ -128,7 +128,7 @@ mod tests {
     #[test]
     fn sealed_units_are_never_repaired() {
         let mut ship = fixtures::ship();
-        ship.reactor.bank.units[0].fail();
+        ship.reactor.bank.units[0] = fixtures::FAILED;
         let mut crew = fixtures::crew(1);
         crew.members[0].assignment = Some(Subsystem::Reactor);
         crew.members[0]

@@ -87,7 +87,7 @@ mod tests {
     #[test]
     fn failed_units_do_not_fail_again() {
         let mut ship = scrubbers_only(Hours(1e-9));
-        ship.scrubber.bank.units[0].fail();
+        ship.scrubber.bank.units[0] = fixtures::FAILED;
         let changes = run(&ship, &Randomness::new(1), Tick::LAUNCH);
         let unit = UnitRef {
             subsystem: Subsystem::Scrubber,

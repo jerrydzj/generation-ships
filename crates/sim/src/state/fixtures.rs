@@ -9,13 +9,11 @@ use std::collections::BTreeMap;
 use crate::foundation::quantities::{
     CubicMeters, CubicMetersPerHour, Hours, Kelvin, Kilopascals, MolesPerHour, Volts, Watts,
 };
-use crate::foundation::time::Tick;
-use crate::laws::chemistry::{Atoms, Substance};
-use crate::laws::physics::{self, Atmosphere};
+use crate::laws::physics::Atmosphere;
 use crate::state::crew::{Body, Crew, Person, PersonId};
 use crate::state::matter::Inventory;
 use crate::state::ship::{
-    Cabin, OxygenRecovery, Reactor, Scrubber, Service, Ship, UnitBank, UnitSpec,
+    Cabin, OxygenRecovery, Reactor, Scrubber, Service, Ship, Unit, UnitBank, UnitSpec,
 };
 use crate::state::world::World;
 
@@ -30,19 +28,13 @@ pub fn sea_level_air() -> Atmosphere {
 
 /// A 1,000 m³ cabin at 24 °C holding sea-level air.
 pub fn cabin() -> Cabin {
-    let (volume, temperature) = (CubicMeters(1000.0), Kelvin(297.2));
-    let air = sea_level_air();
-    let amount = |pressure| physics::amount(pressure, temperature, volume);
-    Cabin {
-        volume,
-        temperature,
-        air: Inventory::new(&[
-            (Substance::O2, amount(air.o2)),
-            (Substance::CO2, amount(air.co2)),
-            (Substance::N2, amount(air.n2)),
-        ]),
-    }
+    Cabin::new(CubicMeters(1000.0), Kelvin(297.2), &sea_level_air())
 }
+
+/// A unit that has just failed: out of service, with no repair work done.
+pub const FAILED: Unit = Unit::Failed {
+    repair_done: Hours::ZERO,
+};
 
 /// The slice 1 ship: a Kilopower reactor (8 × 1.25 kW), two scrubber units (36.4 m³/h,
 /// 700 W) and two O₂ recovery units (4 mol/h at 1.9 V), with an empty accumulator.
@@ -101,13 +93,5 @@ pub fn crew(size: u32) -> Crew {
 
 /// The slice 1 ship and `size` crew at launch.
 pub fn world(size: u32) -> World {
-    let mut world = World {
-        now: Tick::LAUNCH,
-        ship: ship(),
-        crew: crew(size),
-        space: Inventory::default(),
-        launch_atoms: Atoms::default(),
-    };
-    world.launch_atoms = world.atoms();
-    world
+    World::new(ship(), crew(size))
 }

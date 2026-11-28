@@ -60,7 +60,7 @@ mod tests {
     fn a_shortfall_gives_every_machine_the_same_share() {
         let mut ship = fixtures::ship();
         for convertor in ship.reactor.bank.units.iter_mut().take(6) {
-            convertor.fail();
+            *convertor = fixtures::FAILED;
         }
         // Two convertors supply 2,500 W of the 3,029.5 W demanded.
         assert_abs_diff_eq!(allocate(&ship).share.value(), 0.8252, epsilon = 1e-4);

@@ -23,8 +23,8 @@ pub struct World {
     pub crew: Crew,
     /// Outside the hull, where vented gas ends up.
     pub space: Inventory,
-    /// The atoms of each element at launch. Conservation keeps every later total equal.
-    pub launch_atoms: Atoms,
+    /// The atoms of each element at launch, set once by [`World::new`].
+    launch_atoms: Atoms,
 }
 
 /// A place where matter can be.
@@ -76,6 +76,25 @@ pub(super) const OVERDRAFT_TOLERANCE: Moles = Moles(1e-9);
 const AUDIT_RELATIVE_TOLERANCE: f64 = 1e-9;
 
 impl World {
+    /// The world at launch: `ship` and `crew`, with nothing vented yet.
+    pub fn new(ship: Ship, crew: Crew) -> Self {
+        let mut world = Self {
+            now: Tick::LAUNCH,
+            ship,
+            crew,
+            space: Inventory::default(),
+            launch_atoms: Atoms::default(),
+        };
+        world.launch_atoms = world.atoms();
+        world
+    }
+
+    /// The atoms of each element at launch. Conservation keeps every later total equal to
+    /// these.
+    pub fn launch_atoms(&self) -> Atoms {
+        self.launch_atoms
+    }
+
     /// Every place that can hold matter, with its inventory, in a fixed order.
     pub fn places(&self) -> impl Iterator<Item = (Place, &Inventory)> {
         [

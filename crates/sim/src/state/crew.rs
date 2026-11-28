@@ -58,7 +58,7 @@ impl Crew {
     ///
     /// # Panics
     /// If no such person exists, which would mean an id was invented rather than issued.
-    pub fn get_mut(&mut self, id: PersonId) -> &mut Person {
+    pub(super) fn get_mut(&mut self, id: PersonId) -> &mut Person {
         &mut self.members[id.0 as usize]
     }
 

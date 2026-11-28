@@ -143,7 +143,7 @@ impl World {
     /// # Panics
     /// If a transfer or reaction has a negative or non-finite amount, or if a repair
     /// targets a sealed unit. In debug builds, also if a transfer or reaction overdraws
-    /// a closed place.
+    /// a closed place, or if a unit that has already failed fails again.
     pub fn apply(&mut self, change: &Change) -> Option<Event> {
         match *change {
             Change::Transfer {
@@ -173,7 +173,9 @@ impl World {
                 None
             }
             Change::Fail { unit } => {
-                self.ship.bank_mut(unit.subsystem).units[unit.index as usize].fail();
+                let failing = &mut self.ship.bank_mut(unit.subsystem).units[unit.index as usize];
+                debug_assert!(failing.is_working(), "{unit} failed while already failed");
+                failing.fail();
                 Some(Event::UnitFailed { unit })
             }
             Change::Repair { unit, by, work } => {

@@ -17,9 +17,8 @@ use crate::foundation::quantities::{
     CubicMeters, CubicMetersPerHour, Fraction, Hours, Kelvin, Kilopascals, MolesPerHour, Volts,
     Watts,
 };
-use crate::foundation::time::{DAY, Tick};
-use crate::laws::chemistry::{Atoms, Substance};
-use crate::laws::physics;
+use crate::foundation::time::DAY;
+use crate::laws::physics::Atmosphere;
 use crate::state::crew::{Body, Crew, Person, PersonId};
 use crate::state::matter::Inventory;
 use crate::state::ship::{
@@ -161,18 +160,16 @@ impl Scenario {
     pub fn build(&self) -> Result<World, ScenarioError> {
         self.validate()?;
 
-        let (volume, temperature) = (self.cabin.volume_m3, self.cabin.temperature_k);
         let air = &self.cabin.air_kpa;
-        let amount = |pressure| physics::amount(pressure, temperature, volume);
-        let cabin = Cabin {
-            volume,
-            temperature,
-            air: Inventory::new(&[
-                (Substance::O2, amount(air.o2)),
-                (Substance::CO2, amount(air.co2)),
-                (Substance::N2, amount(air.n2)),
-            ]),
-        };
+        let cabin = Cabin::new(
+            self.cabin.volume_m3,
+            self.cabin.temperature_k,
+            &Atmosphere {
+                o2: air.o2,
+                co2: air.co2,
+                n2: air.n2,
+            },
+        );
         let launch_air = cabin.atmosphere();
 
         let ship = Ship {
@@ -224,15 +221,7 @@ impl Scenario {
             work_hours_per_day: self.crew.work_hours_per_day,
         };
 
-        let mut world = World {
-            now: Tick::LAUNCH,
-            ship,
-            crew,
-            space: Inventory::default(),
-            launch_atoms: Atoms::default(),
-        };
-        world.launch_atoms = world.atoms();
-        Ok(world)
+        Ok(World::new(ship, crew))
     }
 
     fn validate(&self) -> Result<(), ScenarioError> {
