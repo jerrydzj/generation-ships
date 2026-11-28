@@ -1,22 +1,23 @@
 //! The cabin: one sealed, well-mixed volume of air.
 //!
-//! The cabin's gases live in the ledger under [`Account::Cabin`]; this module holds the
-//! cabin's fixed properties and turns its gas amounts into pressures.
+//! The cabin holds its air as amounts of each gas and turns them into pressures.
 
 use serde::{Deserialize, Serialize};
 
 use crate::chemistry::Substance;
-use crate::ledger::{Account, Ledger};
+use crate::matter::Inventory;
 use crate::physics;
 use crate::quantity::{CubicMeters, Kelvin, Kilopascals};
 
-/// The cabin's fixed properties.
+/// The pressurized living space.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct Cabin {
     /// Air volume.
     pub volume: CubicMeters,
     /// Air temperature. Fixed in slice 1; the heat slice will make it change.
     pub temperature: Kelvin,
+    /// The air: the amount of each gas.
+    pub air: Inventory,
 }
 
 /// The cabin air's partial pressures at one moment.
@@ -43,15 +44,10 @@ impl Atmosphere {
 }
 
 impl Cabin {
-    /// The cabin's current air, computed from the gas amounts in the ledger.
-    pub fn atmosphere(&self, ledger: &Ledger) -> Atmosphere {
-        let pressure = |substance| {
-            physics::pressure(
-                ledger.balance(Account::Cabin, substance),
-                self.temperature,
-                self.volume,
-            )
-        };
+    /// The air's partial pressures, computed from its gas amounts.
+    pub fn atmosphere(&self) -> Atmosphere {
+        let pressure =
+            |substance| physics::pressure(self.air.get(substance), self.temperature, self.volume);
         Atmosphere {
             o2: pressure(Substance::O2),
             co2: pressure(Substance::CO2),

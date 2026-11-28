@@ -14,6 +14,7 @@
 use serde::Serialize;
 
 use super::unit::UnitBank;
+use crate::matter::Inventory;
 use crate::physics;
 use crate::quantity::{Fraction, Hours, JoulesPerMole, Moles, MolesPerHour, Volts, Watts};
 use crate::time::TICK;
@@ -30,6 +31,8 @@ pub struct OxygenRecovery {
     pub capacity_per_unit: MolesPerHour,
     /// Operating voltage of the electrolysis cells.
     pub cell_voltage: Volts,
+    /// What is inside the machine: solid carbon from the Bosch reaction builds up here.
+    pub contents: Inventory,
 }
 
 impl OxygenRecovery {

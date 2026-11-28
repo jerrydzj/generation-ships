@@ -2,28 +2,18 @@
 
 use crate::change::Change;
 use crate::chemistry::Substance;
-use crate::ledger::{Account, Ledger};
 use crate::quantity::{Fraction, Watts};
 use crate::ship::{Cabin, Scrubber};
 use crate::time::TICK;
+use crate::world::Place;
 
 /// Captures one hour of CO₂ and returns the changes and the power drawn.
-pub fn run(
-    scrubber: &Scrubber,
-    cabin: &Cabin,
-    power_share: Fraction,
-    ledger: &Ledger,
-) -> (Vec<Change>, Watts) {
-    let in_air = ledger.balance(Account::Cabin, Substance::CO2);
+pub fn run(scrubber: &Scrubber, cabin: &Cabin, power_share: Fraction) -> (Vec<Change>, Watts) {
+    let in_air = cabin.air.get(Substance::CO2);
     let captured = scrubber.capture(in_air, cabin.volume, power_share, TICK);
-    let changes = Change::transfer(
-        Substance::CO2,
-        Account::Cabin,
-        Account::Accumulator,
-        captured,
-    )
-    .into_iter()
-    .collect();
+    let changes = Change::transfer(Substance::CO2, Place::Cabin, Place::Accumulator, captured)
+        .into_iter()
+        .collect();
     (changes, scrubber.power_draw(power_share))
 }
 
@@ -37,25 +27,16 @@ mod tests {
     fn cabin_co2_settles_where_capture_equals_exhalation() {
         let mut world = launch_world();
         for _ in 0..24 * 20 {
-            for change in breathing::run(&world.crew, &world.ledger) {
+            for change in breathing::run(&world.crew, &world.ship.cabin) {
                 world.apply(&change);
             }
-            let (changes, _) = run(
-                &world.ship.scrubber,
-                &world.ship.cabin,
-                Fraction::ONE,
-                &world.ledger,
-            );
+            let (changes, _) = run(&world.ship.scrubber, &world.ship.cabin, Fraction::ONE);
             for change in &changes {
                 world.apply(change);
             }
-            let captured = world.ledger.balance(Account::Accumulator, Substance::CO2);
-            world.ledger.transfer(
-                Substance::CO2,
-                Account::Accumulator,
-                Account::Space,
-                captured,
-            );
+            let captured = world.ship.accumulator.get(Substance::CO2);
+            let vent = Change::transfer(Substance::CO2, Place::Accumulator, Place::Space, captured);
+            world.apply(&vent.expect("the scrubber captured some CO₂"));
         }
         // At equilibrium, capture (airflow × CO₂ per m³) equals six people's exhalation,
         // which puts cabin CO₂ at production × RT / airflow ≈ 0.21 kPa.

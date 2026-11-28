@@ -7,30 +7,26 @@ use crate::body::metabolism;
 use crate::change::Change;
 use crate::chemistry::Substance;
 use crate::crew::Crew;
-use crate::ledger::{Account, Ledger};
+use crate::ship::Cabin;
 use crate::time::TICK;
+use crate::world::Place;
 
 /// One hour of gas exchange between the cabin and each living body.
-pub fn run(crew: &Crew, ledger: &Ledger) -> Vec<Change> {
+pub fn run(crew: &Crew, cabin: &Cabin) -> Vec<Change> {
     let needed = metabolism::o2_consumption() * TICK;
     let exhaled_at_full_intake = metabolism::co2_production() * TICK;
-    let mut o2_left = ledger.balance(Account::Cabin, Substance::O2);
+    let mut o2_left = cabin.air.get(Substance::O2);
     let mut changes = Vec::new();
     for person in crew.living() {
-        let body = Account::Body(person.id);
+        let body = Place::Body(person.id);
         let inhaled = needed.min(o2_left);
         o2_left -= inhaled;
         let exhaled = exhaled_at_full_intake * (inhaled / needed);
-        changes.extend(Change::transfer(
-            Substance::O2,
-            Account::Cabin,
-            body,
-            inhaled,
-        ));
+        changes.extend(Change::transfer(Substance::O2, Place::Cabin, body, inhaled));
         changes.extend(Change::transfer(
             Substance::CO2,
             body,
-            Account::Cabin,
+            Place::Cabin,
             exhaled,
         ));
     }
@@ -45,8 +41,8 @@ mod tests {
     use crate::test_support::{assert_close, launch_world};
     use crate::time::Tick;
 
-    fn cabin_mass(ledger: &Ledger, substance: Substance) -> Kilograms {
-        let amount = ledger.balance(Account::Cabin, substance);
+    fn cabin_mass(cabin: &Cabin, substance: Substance) -> Kilograms {
+        let amount = cabin.air.get(substance);
         Kilograms(amount.0 * substance.molar_mass().0 / 1000.0)
     }
 
@@ -55,16 +51,16 @@ mod tests {
         let mut world = launch_world();
         world.crew.members.truncate(1);
         let (o2_before, co2_before) = (
-            cabin_mass(&world.ledger, Substance::O2),
-            cabin_mass(&world.ledger, Substance::CO2),
+            cabin_mass(&world.ship.cabin, Substance::O2),
+            cabin_mass(&world.ship.cabin, Substance::CO2),
         );
         for _ in 0..24 {
-            for change in run(&world.crew, &world.ledger) {
+            for change in run(&world.crew, &world.ship.cabin) {
                 world.apply(&change);
             }
         }
-        let o2_used = o2_before - cabin_mass(&world.ledger, Substance::O2);
-        let co2_added = cabin_mass(&world.ledger, Substance::CO2) - co2_before;
+        let o2_used = o2_before - cabin_mass(&world.ship.cabin, Substance::O2);
+        let co2_added = cabin_mass(&world.ship.cabin, Substance::CO2) - co2_before;
         assert_close(o2_used.0, 0.895, 1e-9);
         assert_close(co2_added.0, 1.085, 1e-9);
     }
@@ -78,6 +74,6 @@ mod tests {
                 at: Tick::LAUNCH,
             };
         }
-        assert_eq!(run(&world.crew, &world.ledger), Vec::new());
+        assert_eq!(run(&world.crew, &world.ship.cabin), Vec::new());
     }
 }

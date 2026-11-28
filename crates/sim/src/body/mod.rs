@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 
 pub use respiration::Blood;
 
+use crate::matter::Inventory;
 use crate::quantity::{Fraction, Hours};
 use crate::ship::Atmosphere;
 use crate::time::Tick;
@@ -99,6 +100,8 @@ pub struct Body {
     pub capacity: Fraction,
     /// Running exposure to lethal conditions.
     pub exposure: Exposure,
+    /// The matter the body has exchanged with the cabin (see [`crate::world::Place::Body`]).
+    pub contents: Inventory,
 }
 
 impl Body {
@@ -110,6 +113,7 @@ impl Body {
             blood,
             capacity: tolerance::capacity(blood.saturation, air.co2),
             exposure: Exposure::default(),
+            contents: Inventory::default(),
         }
     }
 

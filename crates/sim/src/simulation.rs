@@ -52,7 +52,7 @@ impl Sim {
     /// next process runs.
     ///
     /// # Panics
-    /// In debug builds, if the ledger's conservation audit fails, which would mean a bug.
+    /// In debug builds, if the conservation audit fails, which would mean a bug.
     pub fn step(&mut self) -> TickReport {
         let world = &mut self.world;
         let now = world.now;
@@ -62,20 +62,19 @@ impl Sim {
         let changes = failures::run(&world.ship, &self.randomness, now);
         record.apply(world, Process::Failures, changes);
 
-        let changes = breathing::run(&world.crew, &world.ledger);
+        let changes = breathing::run(&world.crew, &world.ship.cabin);
         record.apply(world, Process::Breathing, changes);
 
         let budget = power::allocate(&world.ship);
-        let (changes, scrubber_power) = scrubbing::run(
-            &world.ship.scrubber,
-            &world.ship.cabin,
-            budget.share,
-            &world.ledger,
-        );
+        let (changes, scrubber_power) =
+            scrubbing::run(&world.ship.scrubber, &world.ship.cabin, budget.share);
         record.apply(world, Process::Scrubbing, changes);
 
-        let (changes, recovery_power) =
-            oxygen_recovery::run(&world.ship.oxygen_recovery, budget.share, &world.ledger);
+        let (changes, recovery_power) = oxygen_recovery::run(
+            &world.ship.oxygen_recovery,
+            &world.ship.accumulator,
+            budget.share,
+        );
         record.apply(world, Process::OxygenRecovery, changes);
 
         let air = world.air();
@@ -98,7 +97,7 @@ impl Sim {
         let changes = repairs::run(&world.ship, &world.crew);
         record.apply(world, Process::Repairs, changes);
 
-        debug_assert_eq!(world.ledger.audit(), Ok(()));
+        debug_assert_eq!(world.audit(), Ok(()));
         world.now = now.next();
         TickReport {
             tick: now,

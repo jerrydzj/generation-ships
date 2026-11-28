@@ -13,9 +13,9 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::chemistry::Substance;
+use crate::chemistry::{Atoms, Substance};
 use crate::crew::{Crew, Person, PersonId, WorkSchedule};
-use crate::ledger::{Account, Ledger};
+use crate::matter::Inventory;
 use crate::physics;
 use crate::quantity::{
     CubicMeters, CubicMetersPerHour, Fraction, Hours, Kelvin, Kilopascals, MolesPerHour, Volts,
@@ -162,21 +162,19 @@ impl Scenario {
     pub fn build(&self) -> Result<World, ScenarioError> {
         self.validate()?;
 
-        let cabin = Cabin {
-            volume: self.cabin.volume_m3,
-            temperature: self.cabin.temperature_k,
-        };
-        let mut ledger = Ledger::new();
+        let (volume, temperature) = (self.cabin.volume_m3, self.cabin.temperature_k);
         let air = &self.cabin.air_kpa;
-        for (substance, pressure) in [
-            (Substance::O2, air.o2),
-            (Substance::CO2, air.co2),
-            (Substance::N2, air.n2),
-        ] {
-            let amount = physics::amount(pressure, cabin.temperature, cabin.volume);
-            ledger.open(Account::Cabin, substance, amount);
-        }
-        let launch_air = cabin.atmosphere(&ledger);
+        let amount = |pressure| physics::amount(pressure, temperature, volume);
+        let cabin = Cabin {
+            volume,
+            temperature,
+            air: Inventory::new(&[
+                (Substance::O2, amount(air.o2)),
+                (Substance::CO2, amount(air.co2)),
+                (Substance::N2, amount(air.n2)),
+            ]),
+        };
+        let launch_air = cabin.atmosphere();
 
         let ship = Ship {
             cabin,
@@ -209,7 +207,9 @@ impl Scenario {
                 ),
                 capacity_per_unit: self.oxygen_recovery.capacity_per_unit_mol_per_h,
                 cell_voltage: self.oxygen_recovery.cell_voltage_v,
+                contents: Inventory::default(),
             },
+            accumulator: Inventory::default(),
         };
 
         let members = (0_u32..)
@@ -229,12 +229,15 @@ impl Scenario {
             },
         };
 
-        Ok(World {
+        let mut world = World {
             now: Tick::LAUNCH,
             ship,
             crew,
-            ledger,
-        })
+            space: Inventory::default(),
+            launch_atoms: Atoms::default(),
+        };
+        world.launch_atoms = world.atoms();
+        Ok(world)
     }
 
     fn validate(&self) -> Result<(), ScenarioError> {

@@ -1,7 +1,7 @@
 //! Events: the sparse, human-meaningful record of what happened.
 //!
 //! Events are for reading. The complete numeric record of a tick is its journal (see
-//! [`crate::ledger`]) plus the world state; events mark the moments worth telling.
+//! [`crate::report`]) plus the world state; events mark the moments worth telling.
 
 use serde::Serialize;
 

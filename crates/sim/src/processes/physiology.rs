@@ -100,6 +100,7 @@ mod tests {
             blood,
             capacity,
             exposure,
+            ..*body
         }
     }
 

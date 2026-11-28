@@ -20,6 +20,8 @@ pub use reactor::Reactor;
 pub use scrubber::Scrubber;
 pub use unit::{FailureModel, Service, Unit, UnitBank, UnitRef, UnitSpec, UnitState};
 
+use crate::matter::Inventory;
+
 /// The ship's subsystems.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -66,6 +68,8 @@ pub struct Ship {
     pub scrubber: Scrubber,
     /// O₂ recovery from captured CO₂.
     pub oxygen_recovery: OxygenRecovery,
+    /// CO₂ captured by the scrubber and waiting for O₂ recovery.
+    pub accumulator: Inventory,
 }
 
 impl Ship {

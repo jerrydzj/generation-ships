@@ -32,6 +32,7 @@ pub struct Args {
 pub fn run(args: &Args) -> anyhow::Result<()> {
     let scenario = scenario_file::load(&args.scenario)?;
     let mut sim = Sim::new(&scenario, args.seed)?;
+    let launch = sim.world().clone();
     let mut trace = args.trace.as_deref().map(TraceWriter::create).transpose()?;
 
     println!("{}", render::header(&scenario, sim.world(), args.seed));
@@ -51,7 +52,7 @@ pub fn run(args: &Args) -> anyhow::Result<()> {
         }
     }
 
-    println!("{}", render::summary(sim.world()));
+    println!("{}", render::summary(&launch, sim.world()));
     if let Some(trace) = trace {
         let path = trace.finish()?;
         eprintln!("Trace written to {}", path.display());

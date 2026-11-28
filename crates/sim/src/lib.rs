@@ -20,7 +20,7 @@
 //! |---|---|
 //! | Foundations | [`quantity`], [`time`], [`physics`], [`chemistry`], [`random`] |
 //! | What exists | [`ship`] (cabin and machines), [`crew`] (people), [`body`] (physiology) |
-//! | Bookkeeping | [`ledger`], [`change`] |
+//! | Bookkeeping | [`matter`], [`change`] |
 //! | What happens each hour | [`processes`] |
 //! | Inputs and outputs | [`scenario`], [`world`], [`report`], [`event`] |
 
@@ -29,7 +29,7 @@ pub mod change;
 pub mod chemistry;
 pub mod crew;
 pub mod event;
-pub mod ledger;
+pub mod matter;
 pub mod physics;
 pub mod processes;
 pub mod quantity;

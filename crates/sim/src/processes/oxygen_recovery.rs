@@ -9,30 +9,32 @@
 
 use crate::change::Change;
 use crate::chemistry::{Reaction, Substance};
-use crate::ledger::{Account, Ledger};
+use crate::matter::Inventory;
 use crate::quantity::{Fraction, Watts};
 use crate::ship::OxygenRecovery;
 use crate::time::TICK;
+use crate::world::Place;
 
-/// Processes one hour of captured CO₂ and returns the changes and the power drawn.
+/// Processes one hour of the CO₂ in `accumulator` and returns the changes and the power
+/// drawn.
 pub fn run(
     recovery: &OxygenRecovery,
+    accumulator: &Inventory,
     power_share: Fraction,
-    ledger: &Ledger,
 ) -> (Vec<Change>, Watts) {
-    let machine = Account::OxygenRecovery;
+    let machine = Place::OxygenRecovery;
     let reaction = Reaction::BoschNet;
 
-    let waiting = ledger.balance(Account::Accumulator, Substance::CO2);
+    let waiting = accumulator.get(Substance::CO2);
     let processed = waiting.min(recovery.capacity(power_share) * TICK);
     let recovered = processed * reaction.equation().net_coefficient(Substance::O2);
     let excess = waiting - processed;
 
     let changes = [
-        Change::transfer(Substance::CO2, Account::Accumulator, machine, processed),
+        Change::transfer(Substance::CO2, Place::Accumulator, machine, processed),
         Change::react(reaction, machine, processed),
-        Change::transfer(Substance::O2, machine, Account::Cabin, recovered),
-        Change::transfer(Substance::CO2, Account::Accumulator, Account::Space, excess),
+        Change::transfer(Substance::O2, machine, Place::Cabin, recovered),
+        Change::transfer(Substance::CO2, Place::Accumulator, Place::Space, excess),
     ]
     .into_iter()
     .flatten()
@@ -49,25 +51,28 @@ mod tests {
     #[test]
     fn processes_up_to_capacity_and_vents_the_rest() {
         let mut world = launch_world();
-        world
-            .ledger
-            .open(Account::Accumulator, Substance::CO2, Moles(10.0));
-        let cabin_o2_before = world.ledger.balance(Account::Cabin, Substance::O2);
+        world.ship.accumulator = Inventory::new(&[(Substance::CO2, Moles(10.0))]);
+        world.launch_atoms = world.atoms();
+        let cabin_o2_before = world.ship.cabin.air.get(Substance::O2);
 
-        let (changes, power) = run(&world.ship.oxygen_recovery, Fraction::ONE, &world.ledger);
+        let (changes, power) = run(
+            &world.ship.oxygen_recovery,
+            &world.ship.accumulator,
+            Fraction::ONE,
+        );
         for change in &changes {
             world.apply(change);
         }
 
         // Two units × 4 mol/h: 8 mol processed, 2 mol vented.
-        let balance = |account, substance| world.ledger.balance(account, substance).0;
-        assert_close(balance(Account::OxygenRecovery, Substance::C), 8.0, 1e-12);
-        assert_close(balance(Account::Space, Substance::CO2), 2.0, 1e-12);
-        assert_close(balance(Account::Accumulator, Substance::CO2), 0.0, 1e-12);
-        let cabin_o2_gain = world.ledger.balance(Account::Cabin, Substance::O2) - cabin_o2_before;
+        let amount = |place, substance| world.contents(place).get(substance).0;
+        assert_close(amount(Place::OxygenRecovery, Substance::C), 8.0, 1e-12);
+        assert_close(amount(Place::Space, Substance::CO2), 2.0, 1e-12);
+        assert_close(amount(Place::Accumulator, Substance::CO2), 0.0, 1e-12);
+        let cabin_o2_gain = world.ship.cabin.air.get(Substance::O2) - cabin_o2_before;
         assert_close(cabin_o2_gain.0, 8.0, 1e-9);
         // 8 mol × 733.3 kJ/mol over one hour ≈ 1.63 kW.
         assert_close(power.0, 1629.6, 0.5);
-        assert_eq!(world.ledger.audit(), Ok(()));
+        assert_eq!(world.audit(), Ok(()));
     }
 }

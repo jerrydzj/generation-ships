@@ -7,7 +7,6 @@ use sim::body::tolerance::{CO2_RAMP, SATURATION_RAMP};
 use sim::body::{CauseOfDeath, Status, Vital};
 use sim::chemistry::{Element, Substance};
 use sim::crew::{Person, PersonId};
-use sim::ledger::Account;
 use sim::quantity::{Fraction, Moles};
 use sim::ship::Subsystem;
 use sim::time::Tick;
@@ -116,8 +115,8 @@ pub fn event_lines(world: &World, report: &TickReport) -> Vec<String> {
         .collect()
 }
 
-/// The closing summary: how the voyage ended and where the oxygen went.
-pub fn summary(world: &World) -> String {
+/// The closing summary: how the voyage ended and where the oxygen went since `launch`.
+pub fn summary(launch: &World, world: &World) -> String {
     let mut out = String::from("\n");
     if world.is_lost() {
         let _ = writeln!(
@@ -144,13 +143,12 @@ pub fn summary(world: &World) -> String {
         let _ = writeln!(out, "Deaths: {}.", list.join(", "));
     }
 
-    let ledger = &world.ledger;
     let bodies = |substance| -> Moles {
         world
             .crew
             .members
             .iter()
-            .map(|person| ledger.balance(Account::Body(person.id), substance))
+            .map(|person| person.body.contents.get(substance))
             .sum()
     };
     let inhaled = bodies(Substance::O2);
@@ -158,21 +156,18 @@ pub fn summary(world: &World) -> String {
     let rows = [
         (
             "O₂ in the cabin at launch",
-            ledger.opening_balance(Account::Cabin, Substance::O2),
+            launch.ship.cabin.air.get(Substance::O2),
         ),
         ("O₂ breathed in by the crew", inhaled),
         ("CO₂ breathed out by the crew", exhaled),
         (
             "O₂ returned by O₂ recovery",
-            ledger.balance(Account::OxygenRecovery, Substance::C),
+            world.ship.oxygen_recovery.contents.get(Substance::C),
         ),
-        (
-            "CO₂ vented to space",
-            ledger.balance(Account::Space, Substance::CO2),
-        ),
+        ("CO₂ vented to space", world.space.get(Substance::CO2)),
         (
             "O₂ in the cabin now",
-            ledger.balance(Account::Cabin, Substance::O2),
+            world.ship.cabin.air.get(Substance::O2),
         ),
         ("O₂ breathed in but not out as CO₂", inhaled - exhaled),
     ];
@@ -185,17 +180,17 @@ pub fn summary(world: &World) -> String {
         "  The last line is oxygen that left the air for good, bound into body water."
     );
 
-    let (now, opening) = (ledger.atoms(), ledger.opening_atoms());
+    let now = world.atoms();
     let drift: Vec<String> = [Element::C, Element::N, Element::O]
         .iter()
         .map(|&element| {
             format!(
                 "{element:?} {:+.0e} mol",
-                now.get(element) - opening.get(element)
+                now.get(element) - world.launch_atoms.get(element)
             )
         })
         .collect();
-    let verdict = match ledger.audit() {
+    let verdict = match world.audit() {
         Ok(()) => "passed".to_owned(),
         Err(error) => error.to_string(),
     };

@@ -1,7 +1,7 @@
 //! The trace: every tick's complete record, as JSON Lines.
 //!
 //! Each line is one JSON object for one tick: what happened during it (events, power,
-//! and every ledger entry) and the state at its end (air, crew, units). JSON Lines loads
+//! and every journal entry) and the state at its end (air, crew, units). JSON Lines loads
 //! directly into pandas with `pd.read_json(path, lines=True)` and filters well with `jq`.
 //!
 //! Runs are deterministic, so a trace never needs to be kept: rerunning the same scenario

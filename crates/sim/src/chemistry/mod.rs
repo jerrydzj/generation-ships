@@ -1,6 +1,6 @@
 //! Elements, substances and balanced reactions.
 //!
-//! Chemistry is defined at the level of atoms so the ledger can prove that nothing is
+//! Chemistry is defined at the level of atoms so the audit can prove that nothing is
 //! created or destroyed: every [`Substance`] declares its atomic composition, and every
 //! [`Reaction`] is checked to have the same atoms on both sides.
 
