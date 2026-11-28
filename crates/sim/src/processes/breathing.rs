@@ -1,20 +1,20 @@
 //! Each living person takes O₂ from the cabin and gives back CO₂.
 //!
-//! Rates come from [`crate::body::metabolism`]. If the cabin holds less O₂ than a person
+//! Rates come from [`crate::laws::biology`]. If the cabin holds less O₂ than a person
 //! needs this hour, they take what is there and give off proportionally less CO₂.
 
-use crate::body::metabolism;
-use crate::change::Change;
-use crate::chemistry::Substance;
-use crate::crew::Crew;
-use crate::ship::Cabin;
-use crate::time::TICK;
-use crate::world::Place;
+use crate::foundation::time::TICK;
+use crate::laws::biology;
+use crate::laws::chemistry::Substance;
+use crate::state::change::Change;
+use crate::state::crew::Crew;
+use crate::state::ship::Cabin;
+use crate::state::world::Place;
 
 /// One hour of gas exchange between the cabin and each living body.
 pub fn run(crew: &Crew, cabin: &Cabin) -> Vec<Change> {
-    let needed = metabolism::o2_consumption() * TICK;
-    let exhaled_at_full_intake = metabolism::co2_production() * TICK;
+    let needed = biology::o2_consumption() * TICK;
+    let exhaled_at_full_intake = biology::co2_production() * TICK;
     let mut o2_left = cabin.air.get(Substance::O2);
     let mut changes = Vec::new();
     for person in crew.living() {
@@ -36,10 +36,11 @@ pub fn run(crew: &Crew, cabin: &Cabin) -> Vec<Change> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::body::{CauseOfDeath, Vital};
-    use crate::quantity::Kilograms;
+    use crate::foundation::time::Tick;
+    use crate::foundation::units::Kilograms;
+    use crate::laws::biology::CauseOfDeath;
+    use crate::state::crew::Vital;
     use crate::test_support::{assert_close, launch_world};
-    use crate::time::Tick;
 
     fn cabin_mass(cabin: &Cabin, substance: Substance) -> Kilograms {
         let amount = cabin.air.get(substance);

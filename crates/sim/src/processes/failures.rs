@@ -1,16 +1,21 @@
 //! Units fail at random.
 //!
 //! A working unit fails with a constant hourly probability, so its lifetime follows an
-//! exponential distribution with mean equal to its MTBF. Each working unit fails this tick
-//! if its random draw falls below that probability. The draw depends only on the seed,
-//! the unit and the tick (see [`crate::random`]), so a unit's luck does not depend on
-//! anything else in the ship.
+//! exponential distribution with mean equal to its mean time between failures (MTBF).
+//! Real hardware fails more often when new (manufacturing defects) and when old (wear). A
+//! constant rate models the long middle period between those, and it is the assumption
+//! NASA uses to plan ISS spare parts.
+//!
+//! Each working unit fails this tick if its random draw falls below that probability. The
+//! draw depends only on the seed, the unit and the tick (see
+//! [`crate::foundation::random`]), so a unit's luck does not depend on anything else in
+//! the ship.
 
-use crate::change::Change;
-use crate::quantity::Hours;
-use crate::random::{Draw, Randomness};
-use crate::ship::{Ship, Subsystem, UnitRef};
-use crate::time::{TICK, Tick};
+use crate::foundation::random::{Decision, Randomness};
+use crate::foundation::time::{TICK, Tick};
+use crate::foundation::units::Hours;
+use crate::state::change::Change;
+use crate::state::ship::{Ship, Subsystem, UnitRef};
 
 /// Fails the working units whose draw this tick falls below their failure probability.
 pub fn run(ship: &Ship, randomness: &Randomness, now: Tick) -> Vec<Change> {
@@ -20,14 +25,18 @@ pub fn run(ship: &Ship, randomness: &Randomness, now: Tick) -> Vec<Change> {
         let probability = failure_probability(bank.spec.mtbf, TICK);
         for (index, unit) in (0_u32..).zip(&bank.units) {
             let unit_ref = UnitRef { subsystem, index };
-            if unit.is_working()
-                && randomness.uniform(Draw::UnitFailure(unit_ref), now) < probability
-            {
+            let draw = || randomness.uniform(Decision::UnitFailure, subject(unit_ref), now);
+            if unit.is_working() && draw() < probability {
                 changes.push(Change::Fail { unit: unit_ref });
             }
         }
     }
     changes
+}
+
+/// The number that identifies `unit` among the random draws for unit failures.
+fn subject(unit: UnitRef) -> u64 {
+    ((unit.subsystem as u64) << 32) | u64::from(unit.index)
 }
 
 /// The probability that a working unit with mean time between failures `mtbf` fails

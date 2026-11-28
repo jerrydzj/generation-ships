@@ -2,10 +2,11 @@
 
 mod common;
 
-use sim::ship::Subsystem;
+use sim::state::ship::Subsystem;
+use sim::state::world::World;
 use sim::{Scenario, ScenarioError};
 
-fn field_of(error: Result<sim::World, ScenarioError>) -> String {
+fn field_of(error: Result<World, ScenarioError>) -> String {
     error.expect_err("the scenario should be rejected").field
 }
 
@@ -17,7 +18,7 @@ fn the_shipped_scenario_is_valid() {
 #[test]
 fn a_cabin_needs_a_positive_volume() {
     let mut scenario = common::first_launch();
-    scenario.cabin.volume_m3 = sim::quantity::CubicMeters(0.0);
+    scenario.cabin.volume_m3 = sim::foundation::units::CubicMeters(0.0);
     assert_eq!(field_of(scenario.build()), "cabin.volume_m3");
 }
 

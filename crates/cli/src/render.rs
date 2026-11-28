@@ -3,14 +3,15 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
-use sim::body::tolerance::{CO2_RAMP, SATURATION_RAMP};
-use sim::body::{CauseOfDeath, Status, Vital};
-use sim::chemistry::{Element, Substance};
-use sim::crew::{Person, PersonId};
-use sim::quantity::{Fraction, Moles};
-use sim::ship::Subsystem;
-use sim::time::Tick;
-use sim::{Event, Scenario, TickReport, World};
+use sim::foundation::time::Tick;
+use sim::foundation::units::{Fraction, Moles};
+use sim::laws::biology::{CO2_RAMP, CauseOfDeath, SATURATION_RAMP};
+use sim::laws::chemistry::{Element, Substance};
+use sim::state::change::Event;
+use sim::state::crew::{Person, PersonId, Status, Vital};
+use sim::state::ship::Subsystem;
+use sim::state::world::World;
+use sim::{Scenario, TickReport};
 
 /// The opening lines of a run.
 pub fn header(scenario: &Scenario, world: &World, seed: u64) -> String {

@@ -2,14 +2,15 @@
 //!
 //! Every place that can hold matter (the cabin air, the accumulator, the inside of the O₂
 //! recovery machine, each body, and space) owns an [`Inventory`]. An inventory's amounts
-//! change only through [`crate::World::apply`], by a transfer between two places or a
-//! balanced reaction inside one, so atoms are never created or destroyed.
+//! change only through [`World::apply`](crate::state::world::World::apply), by a transfer
+//! between two places or a balanced reaction inside one, so atoms are never created or
+//! destroyed.
 
 use serde::Serialize;
 use serde::ser::{SerializeMap, Serializer};
 
-use crate::chemistry::{Atoms, Substance};
-use crate::quantity::Moles;
+use crate::foundation::units::Moles;
+use crate::laws::chemistry::{Atoms, Substance};
 
 /// The amount of every substance held in one place.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -43,7 +44,7 @@ impl Inventory {
     }
 
     /// Adds `change` (negative to remove) to the amount of `substance`.
-    pub(crate) fn adjust(&mut self, substance: Substance, change: Moles) {
+    pub(super) fn adjust(&mut self, substance: Substance, change: Moles) {
         self.0[substance.index()] += change;
     }
 }
@@ -60,7 +61,7 @@ impl Serialize for Inventory {
 }
 
 /// Panics unless `amount` is finite and not negative.
-pub(crate) fn assert_valid_amount(amount: Moles) {
+pub(super) fn assert_valid_amount(amount: Moles) {
     assert!(
         amount.0.is_finite() && amount.0 >= 0.0,
         "amounts of matter must be finite and non-negative, got {amount}"
@@ -70,7 +71,7 @@ pub(crate) fn assert_valid_amount(amount: Moles) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::chemistry::Element;
+    use crate::laws::chemistry::Element;
     use crate::test_support::assert_close;
 
     #[test]

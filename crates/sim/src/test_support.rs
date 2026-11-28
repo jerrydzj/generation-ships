@@ -1,7 +1,7 @@
 //! Helpers shared by the crate's unit tests.
 
-use crate::scenario::Scenario;
-use crate::world::World;
+use crate::simulation::scenario::Scenario;
+use crate::state::world::World;
 
 /// Asserts that `actual` is within `tolerance` of `expected`.
 #[track_caller]

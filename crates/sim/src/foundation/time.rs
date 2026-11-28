@@ -9,7 +9,7 @@ use std::fmt;
 
 use serde::Serialize;
 
-use crate::quantity::Hours;
+use crate::foundation::units::Hours;
 
 /// The simulated time one tick covers.
 pub const TICK: Hours = Hours(1.0);

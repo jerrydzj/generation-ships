@@ -1,7 +1,34 @@
-//! Physical constants and the laws slice 1 needs: the ideal gas law, Faraday's law and
-//! removal from well-mixed air.
+//! Physical constants and the laws slice 1 needs: partial pressures, the ideal gas law,
+//! Faraday's law and removal from well-mixed air.
 
-use crate::quantity::{CubicMeters, Fraction, JoulesPerMole, Kelvin, Kilopascals, Moles, Volts};
+use serde::Serialize;
+
+use crate::foundation::units::{
+    CubicMeters, Fraction, JoulesPerMole, Kelvin, Kilopascals, Moles, Volts,
+};
+
+/// The cabin air's partial pressures at one moment.
+///
+/// Partial pressure is the share of total air pressure that one gas contributes, in
+/// proportion to its share of the molecules (Dalton's law). Bodies respond to partial
+/// pressure, because gas crosses from the lungs into the blood by diffusion, which is
+/// driven by differences in partial pressure.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+pub struct Atmosphere {
+    /// Oxygen partial pressure.
+    pub o2: Kilopascals,
+    /// Carbon dioxide partial pressure.
+    pub co2: Kilopascals,
+    /// Nitrogen partial pressure.
+    pub n2: Kilopascals,
+}
+
+impl Atmosphere {
+    /// Total pressure: the sum of the partial pressures.
+    pub fn total(&self) -> Kilopascals {
+        self.o2 + self.co2 + self.n2
+    }
+}
 
 /// The molar gas constant R, in joules per mole per kelvin (exact SI value).
 pub const GAS_CONSTANT: f64 = 8.314_462_618;

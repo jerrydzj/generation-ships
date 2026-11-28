@@ -2,7 +2,7 @@
 
 mod common;
 
-use sim::Event;
+use sim::state::change::Event;
 
 #[test]
 fn same_seed_gives_identical_voyages() {

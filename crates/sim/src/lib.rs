@@ -3,49 +3,31 @@
 //! This crate is the simulation and nothing else: it reads no files, no clock and no
 //! keyboard, and it prints nothing. A frontend (the `gs` CLI today; a web page, a Swift
 //! app or an agent benchmark later) builds a [`Sim`] from a [`Scenario`] and a seed,
-//! calls [`Sim::step`] once per simulated hour, and reads the [`World`] and the
+//! calls [`Sim::step`] once per simulated hour, and reads the world and the
 //! [`TickReport`] it gets back.
 //!
-//! ## How a tick works
+//! ## Layers
 //!
-//! [`Sim::step`] runs the [`processes`] in a fixed order. Each process is a pure function:
-//! it reads the parts of the world it needs and returns a list of [`change::Change`]s,
-//! which [`World::apply`] makes before the next process runs. Matter moves only through
-//! transfers and balanced reactions. Every tick's journal lists every change, so it is a
-//! complete account of where every mole went and why everything else changed.
+//! The crate has five layers, one folder each. A layer uses only the layers listed before
+//! it, and `tests/layers.rs` checks this.
 //!
-//! ## Module map
-//!
-//! | Layer | Modules |
+//! | Layer | Holds |
 //! |---|---|
-//! | Foundations | [`quantity`], [`time`], [`physics`], [`chemistry`], [`random`] |
-//! | What exists | [`ship`] (cabin and machines), [`crew`] (people), [`body`] (physiology) |
-//! | Bookkeeping | [`matter`], [`change`] |
-//! | What happens each hour | [`processes`] |
-//! | Inputs and outputs | [`scenario`], [`world`], [`report`], [`event`] |
+//! | [`foundation`] | Units, time and randomness |
+//! | [`laws`] | Physics, chemistry and biology: constants and pure formulas |
+//! | [`state`] | The world as plain data, and the only ways it can change |
+//! | [`processes`] | What happens each hour: pure functions from state to changes |
+//! | [`simulation`] | The tick loop, the scenario it starts from and the report it returns |
 
-pub mod body;
-pub mod change;
-pub mod chemistry;
-pub mod crew;
-pub mod event;
-pub mod matter;
-pub mod physics;
+pub mod foundation;
+pub mod laws;
 pub mod processes;
-pub mod quantity;
-pub mod random;
-pub mod report;
-pub mod scenario;
-pub mod ship;
-mod simulation;
-pub mod time;
-pub mod world;
+pub mod simulation;
+pub mod state;
 
 #[cfg(test)]
 mod test_support;
 
-pub use event::Event;
-pub use report::TickReport;
-pub use scenario::{Scenario, ScenarioError};
-pub use simulation::Sim;
-pub use world::World;
+pub use simulation::report::TickReport;
+pub use simulation::scenario::{Scenario, ScenarioError};
+pub use simulation::sim::Sim;

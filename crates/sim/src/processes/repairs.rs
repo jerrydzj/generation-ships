@@ -5,11 +5,11 @@
 //! performance of repair work. With an 8-hour workday (duty fraction 1/3), a person at
 //! full performance finishes an 8-hour repair in one day; at half performance, in two.
 
-use crate::change::Change;
-use crate::crew::Crew;
-use crate::quantity::Fraction;
-use crate::ship::{Service, Ship, Subsystem, UnitRef};
-use crate::time::TICK;
+use crate::foundation::time::TICK;
+use crate::foundation::units::Fraction;
+use crate::state::change::Change;
+use crate::state::crew::Crew;
+use crate::state::ship::{Service, Ship, Subsystem, UnitRef};
 
 /// One hour of repair work on every failed unit that has a worker.
 pub fn run(ship: &Ship, crew: &Crew) -> Vec<Change> {
@@ -43,10 +43,10 @@ pub fn run(ship: &Ship, crew: &Crew) -> Vec<Change> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::crew::PersonId;
-    use crate::event::Event;
+    use crate::state::change::Event;
+    use crate::state::crew::PersonId;
+    use crate::state::world::World;
     use crate::test_support::launch_world;
-    use crate::world::World;
 
     /// Hours of repairs until the first failed unit of `subsystem` works again.
     fn hours_to_repair(world: &mut World, subsystem: Subsystem) -> Option<u32> {

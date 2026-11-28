@@ -17,28 +17,20 @@
 use rand_chacha::ChaCha8Rng;
 use rand_chacha::rand_core::{Rng, SeedableRng};
 
-use crate::ship::UnitRef;
-use crate::time::Tick;
+use crate::foundation::time::Tick;
 
-/// One kind of random decision. Each variant maps to its own region of stream numbers,
-/// so two different decisions can never read the same random value.
+/// A kind of random decision.
+///
+/// Each kind owns the streams whose top 16 bits equal its tag, so two different kinds of
+/// decision can never read the same random value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Draw {
+pub enum Decision {
     /// Whether a unit fails during a tick.
-    UnitFailure(UnitRef),
+    UnitFailure = 1,
 }
 
-impl Draw {
-    /// The `ChaCha` stream this decision reads: a tag in the top 16 bits, then its subject.
-    fn stream(self) -> u64 {
-        const UNIT_FAILURE: u64 = 1;
-        match self {
-            Self::UnitFailure(unit) => {
-                (UNIT_FAILURE << 48) | ((unit.subsystem as u64) << 32) | u64::from(unit.index)
-            }
-        }
-    }
-}
+/// Subjects must fit below the decision's tag, in the low 48 bits of the stream number.
+const SUBJECT_BITS: u32 = 48;
 
 /// The source of every random number in one simulation run.
 #[derive(Clone, Debug)]
@@ -57,11 +49,19 @@ impl Randomness {
         }
     }
 
-    /// A number drawn uniformly from [0, 1) for `draw` at `tick`.
-    /// The same seed, draw and tick always give the same number.
-    pub fn uniform(&self, draw: Draw, tick: Tick) -> f64 {
+    /// A number drawn uniformly from [0, 1) for `decision` about `subject` at `tick`.
+    /// `subject` identifies what the decision is about, such as one unit. The same seed,
+    /// decision, subject and tick always give the same number.
+    ///
+    /// # Panics
+    /// In debug builds, if `subject` does not fit in 48 bits.
+    pub fn uniform(&self, decision: Decision, subject: u64, tick: Tick) -> f64 {
+        debug_assert!(
+            subject < 1 << SUBJECT_BITS,
+            "subject {subject} is too large"
+        );
         let mut generator = self.generator.clone();
-        generator.set_stream(draw.stream());
+        generator.set_stream(((decision as u64) << SUBJECT_BITS) | subject);
         generator.set_word_pos(u128::from(tick.0) * WORDS_PER_DRAW);
         unit_interval(generator.next_u64())
     }
@@ -76,39 +76,33 @@ fn unit_interval(bits: u64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ship::Subsystem;
 
-    fn failure(index: u32) -> Draw {
-        Draw::UnitFailure(UnitRef {
-            subsystem: Subsystem::Scrubber,
-            index,
-        })
-    }
+    const FAILURE: Decision = Decision::UnitFailure;
 
     #[test]
     fn same_inputs_give_the_same_number() {
         let a = Randomness::new(42);
         let b = Randomness::new(42);
         assert_eq!(
-            a.uniform(failure(0), Tick(100)),
-            b.uniform(failure(0), Tick(100))
+            a.uniform(FAILURE, 0, Tick(100)),
+            b.uniform(FAILURE, 0, Tick(100))
         );
     }
 
     #[test]
-    fn different_seeds_decisions_or_ticks_give_different_numbers() {
+    fn different_seeds_subjects_or_ticks_give_different_numbers() {
         let randomness = Randomness::new(42);
-        let base = randomness.uniform(failure(0), Tick(100));
-        assert_ne!(base, Randomness::new(43).uniform(failure(0), Tick(100)));
-        assert_ne!(base, randomness.uniform(failure(1), Tick(100)));
-        assert_ne!(base, randomness.uniform(failure(0), Tick(101)));
+        let base = randomness.uniform(FAILURE, 0, Tick(100));
+        assert_ne!(base, Randomness::new(43).uniform(FAILURE, 0, Tick(100)));
+        assert_ne!(base, randomness.uniform(FAILURE, 1, Tick(100)));
+        assert_ne!(base, randomness.uniform(FAILURE, 0, Tick(101)));
     }
 
     #[test]
     fn draws_are_uniform_on_the_unit_interval() {
         let randomness = Randomness::new(7);
         let draws: Vec<f64> = (0..10_000)
-            .map(|tick| randomness.uniform(failure(0), Tick(tick)))
+            .map(|tick| randomness.uniform(FAILURE, 0, Tick(tick)))
             .collect();
         assert!(draws.iter().all(|x| (0.0..1.0).contains(x)));
         let mean = draws.iter().sum::<f64>() / draws.len() as f64;

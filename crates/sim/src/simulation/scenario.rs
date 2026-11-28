@@ -13,19 +13,19 @@ use std::fmt;
 
 use serde::Deserialize;
 
-use crate::chemistry::{Atoms, Substance};
-use crate::crew::{Crew, Person, PersonId};
-use crate::matter::Inventory;
-use crate::physics;
-use crate::quantity::{
+use crate::foundation::time::{DAY, Tick};
+use crate::foundation::units::{
     CubicMeters, CubicMetersPerHour, Fraction, Hours, Kelvin, Kilopascals, MolesPerHour, Volts,
     Watts,
 };
-use crate::ship::{
+use crate::laws::chemistry::{Atoms, Substance};
+use crate::laws::physics;
+use crate::state::crew::{Body, Crew, Person, PersonId};
+use crate::state::matter::Inventory;
+use crate::state::ship::{
     Cabin, OxygenRecovery, Reactor, Scrubber, Service, Ship, Subsystem, UnitBank, UnitSpec,
 };
-use crate::time::{DAY, Tick};
-use crate::world::World;
+use crate::state::world::World;
 
 /// The design choices and starting conditions for one voyage.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -216,7 +216,7 @@ impl Scenario {
                 name: member.name.clone(),
                 assignment: member.assignment,
                 proficiencies: member.proficiency.clone(),
-                body: crate::body::Body::new(&launch_air),
+                body: Body::new(&launch_air),
             })
             .collect();
         let crew = Crew {

@@ -11,8 +11,9 @@
 
 mod common;
 
-use sim::Event;
-use sim::body::{CauseOfDeath, Status, Vital};
+use sim::laws::biology::CauseOfDeath;
+use sim::state::change::Event;
+use sim::state::crew::{Status, Vital};
 
 #[test]
 fn without_failures_the_crew_is_impaired_on_day_105_and_dies_on_day_196() {

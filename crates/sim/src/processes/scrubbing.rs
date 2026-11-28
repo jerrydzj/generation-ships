@@ -1,12 +1,12 @@
 //! The scrubber captures CO₂ from the cabin into the accumulator.
 
-use crate::change::Change;
-use crate::chemistry::Substance;
-use crate::physics;
-use crate::quantity::{Fraction, Watts};
-use crate::ship::{Cabin, Scrubber};
-use crate::time::TICK;
-use crate::world::Place;
+use crate::foundation::time::TICK;
+use crate::foundation::units::{Fraction, Watts};
+use crate::laws::chemistry::Substance;
+use crate::laws::physics;
+use crate::state::change::Change;
+use crate::state::ship::{Cabin, Scrubber};
+use crate::state::world::Place;
 
 /// Captures one hour of CO₂ and returns the changes and the power drawn.
 pub fn run(scrubber: &Scrubber, cabin: &Cabin, power_share: Fraction) -> (Vec<Change>, Watts) {

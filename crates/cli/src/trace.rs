@@ -13,15 +13,16 @@ use std::path::{Path, PathBuf};
 
 use anyhow::Context;
 use serde::Serialize;
-use sim::body::Status;
-use sim::crew::PersonId;
-use sim::event::Event;
+use sim::TickReport;
+use sim::foundation::time::Tick;
+use sim::foundation::units::{Fraction, Kilopascals, Watts};
+use sim::laws::physics::Atmosphere;
 use sim::processes::power::PowerBudget;
-use sim::quantity::{Fraction, Kilopascals, Watts};
-use sim::report::Entry;
-use sim::ship::{Atmosphere, Subsystem};
-use sim::time::Tick;
-use sim::{TickReport, World};
+use sim::simulation::report::Entry;
+use sim::state::change::Event;
+use sim::state::crew::{PersonId, Status};
+use sim::state::ship::Subsystem;
+use sim::state::world::World;
 
 /// Writes one JSON line per tick.
 pub struct TraceWriter {

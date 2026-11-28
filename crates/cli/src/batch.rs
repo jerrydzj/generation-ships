@@ -8,8 +8,10 @@ use std::fmt::Write as _;
 use std::path::PathBuf;
 use std::thread;
 
-use sim::body::{CauseOfDeath, Vital};
-use sim::{Event, Scenario, Sim};
+use sim::laws::biology::CauseOfDeath;
+use sim::state::change::Event;
+use sim::state::crew::Vital;
+use sim::{Scenario, Sim};
 
 use crate::scenario_file;
 

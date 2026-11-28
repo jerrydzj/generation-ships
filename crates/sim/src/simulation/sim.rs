@@ -1,15 +1,14 @@
 //! The simulation loop.
 
-use crate::body::tolerance;
-use crate::change::Change;
-use crate::event::Event;
+use crate::foundation::random::Randomness;
+use crate::laws::biology;
 use crate::processes::{
-    Process, breathing, failures, oxygen_recovery, physiology, power, repairs, scrubbing,
+    breathing, failures, oxygen_recovery, physiology, power, repairs, scrubbing,
 };
-use crate::random::Randomness;
-use crate::report::{Entry, TickReport};
-use crate::scenario::{Scenario, ScenarioError};
-use crate::world::World;
+use crate::simulation::report::{Entry, Process, TickReport};
+use crate::simulation::scenario::{Scenario, ScenarioError};
+use crate::state::change::{Change, Event};
+use crate::state::world::World;
 
 /// A running simulation: the world plus the randomness of this run.
 ///
@@ -50,7 +49,7 @@ impl Sim {
         let world = &mut self.world;
         let now = world.now;
         let mut record = Record::default();
-        let co2_band_before = tolerance::co2_band(world.ship.cabin.atmosphere().co2);
+        let co2_band_before = biology::co2_band(world.ship.cabin.atmosphere().co2);
 
         let changes = failures::run(&world.ship, &self.randomness, now);
         record.apply(world, Process::Failures, changes);
@@ -71,7 +70,7 @@ impl Sim {
         record.apply(world, Process::OxygenRecovery, changes);
 
         let air = world.ship.cabin.atmosphere();
-        let co2_band_after = tolerance::co2_band(air.co2);
+        let co2_band_after = biology::co2_band(air.co2);
         if co2_band_after != co2_band_before {
             record.events.push(Event::Co2BandChanged {
                 from: co2_band_before,

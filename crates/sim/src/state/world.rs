@@ -7,12 +7,12 @@ use std::fmt;
 
 use serde::Serialize;
 
-use crate::chemistry::{Atoms, Element, Substance};
-use crate::crew::{Crew, PersonId};
-use crate::matter::Inventory;
-use crate::quantity::Moles;
-use crate::ship::Ship;
-use crate::time::Tick;
+use crate::foundation::time::Tick;
+use crate::foundation::units::Moles;
+use crate::laws::chemistry::{Atoms, Element, Substance};
+use crate::state::crew::{Crew, PersonId};
+use crate::state::matter::Inventory;
+use crate::state::ship::Ship;
 
 /// Everything that exists, at the start of tick `now`.
 #[derive(Clone, Debug, Serialize)]
@@ -72,7 +72,7 @@ impl fmt::Display for Place {
 }
 
 /// Amounts in a closed place below zero by more than this mean a bug.
-pub(crate) const OVERDRAFT_TOLERANCE: Moles = Moles(1e-9);
+pub(super) const OVERDRAFT_TOLERANCE: Moles = Moles(1e-9);
 
 /// Relative error the conservation audit accepts, to absorb floating-point rounding.
 const AUDIT_RELATIVE_TOLERANCE: f64 = 1e-9;
@@ -96,7 +96,7 @@ impl World {
     }
 
     /// The inventory of `place`, for changing it.
-    pub(crate) fn contents_mut(&mut self, place: Place) -> &mut Inventory {
+    pub(super) fn contents_mut(&mut self, place: Place) -> &mut Inventory {
         match place {
             Place::Cabin => &mut self.ship.cabin.air,
             Place::Accumulator => &mut self.ship.accumulator,

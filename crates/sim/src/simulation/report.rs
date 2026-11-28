@@ -2,12 +2,30 @@
 
 use serde::Serialize;
 
-use crate::change::Change;
-use crate::event::Event;
-use crate::processes::Process;
+use crate::foundation::time::Tick;
+use crate::foundation::units::Watts;
 use crate::processes::power::PowerBudget;
-use crate::quantity::Watts;
-use crate::time::Tick;
+use crate::state::change::{Change, Event};
+
+/// Names a process, so journal entries can say which process made them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Process {
+    /// See [`crate::processes::failures`].
+    Failures,
+    /// See [`crate::processes::breathing`].
+    Breathing,
+    /// See [`crate::processes::power`].
+    Power,
+    /// See [`crate::processes::scrubbing`].
+    Scrubbing,
+    /// See [`crate::processes::oxygen_recovery`].
+    OxygenRecovery,
+    /// See [`crate::processes::physiology`].
+    Physiology,
+    /// See [`crate::processes::repairs`].
+    Repairs,
+}
 
 /// One line of the journal: a change and the process that made it.
 #[derive(Clone, Debug, PartialEq, Serialize)]

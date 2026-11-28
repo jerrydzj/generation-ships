@@ -1,11 +1,11 @@
 //! Bodies respond to the air: blood oxygen, capacity, and death.
 
-use crate::body::{Body, CauseOfDeath, Exposure, Vital, respiration, tolerance};
-use crate::change::Change;
-use crate::crew::{Crew, PersonId};
-use crate::quantity::{Fraction, Hours};
-use crate::ship::Atmosphere;
-use crate::time::{TICK, Tick};
+use crate::foundation::time::{TICK, Tick};
+use crate::foundation::units::{Fraction, Hours};
+use crate::laws::biology::{self, CauseOfDeath};
+use crate::laws::physics::Atmosphere;
+use crate::state::change::Change;
+use crate::state::crew::{Body, Crew, Exposure, PersonId, Vital};
 
 /// How every living body responds to one hour in `air`, ending at tick `now`.
 pub fn run(crew: &Crew, air: &Atmosphere, now: Tick) -> Vec<Change> {
@@ -21,8 +21,8 @@ pub fn run(crew: &Crew, air: &Atmosphere, now: Tick) -> Vec<Change> {
 /// dies, and if both conditions are lethal at once, the one that has lasted longer is the
 /// cause.
 fn respond(person: PersonId, body: &Body, air: &Atmosphere, duration: Hours, now: Tick) -> Change {
-    let blood = respiration::arterial_blood(air);
-    let capacity = tolerance::capacity(blood.saturation, air.co2);
+    let blood = biology::arterial_blood(air);
+    let capacity = biology::capacity(blood.saturation, air.co2);
 
     let accumulate = |so_far: Hours, lethal: bool| {
         if lethal {
@@ -34,9 +34,9 @@ fn respond(person: PersonId, body: &Body, air: &Atmosphere, duration: Hours, now
     let exposure = Exposure {
         severe_hypoxemia: accumulate(
             body.exposure.severe_hypoxemia,
-            tolerance::is_lethal_saturation(blood.saturation),
+            biology::is_lethal_saturation(blood.saturation),
         ),
-        lethal_co2: accumulate(body.exposure.lethal_co2, tolerance::is_lethal_co2(air.co2)),
+        lethal_co2: accumulate(body.exposure.lethal_co2, biology::is_lethal_co2(air.co2)),
     };
 
     let (vital, capacity) = match cause_of_death(exposure) {
@@ -58,7 +58,7 @@ fn cause_of_death(exposure: Exposure) -> Option<CauseOfDeath> {
         severe_hypoxemia,
         lethal_co2,
     } = exposure;
-    if severe_hypoxemia.max(lethal_co2) < tolerance::LETHAL_EXPOSURE {
+    if severe_hypoxemia.max(lethal_co2) < biology::LETHAL_EXPOSURE {
         None
     } else if severe_hypoxemia >= lethal_co2 {
         Some(CauseOfDeath::Hypoxemia)
@@ -70,9 +70,9 @@ fn cause_of_death(exposure: Exposure) -> Option<CauseOfDeath> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::body::Status;
-    use crate::event::Event;
-    use crate::quantity::Kilopascals;
+    use crate::foundation::units::Kilopascals;
+    use crate::state::change::Event;
+    use crate::state::crew::Status;
     use crate::test_support::launch_world;
 
     fn air(o2: f64, co2: f64) -> Atmosphere {

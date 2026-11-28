@@ -6,8 +6,8 @@
 
 use serde::Serialize;
 
-use crate::quantity::{Fraction, Watts};
-use crate::ship::Ship;
+use crate::foundation::units::{Fraction, Watts};
+use crate::state::ship::Ship;
 
 /// This hour's power: what is available, what is asked for, and the share granted.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]

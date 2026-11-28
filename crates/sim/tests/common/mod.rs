@@ -14,7 +14,7 @@ pub fn first_launch() -> Scenario {
 /// The first-launch scenario with every unit made perfectly reliable.
 pub fn first_launch_without_failures() -> Scenario {
     let mut scenario = first_launch();
-    let never = sim::quantity::Hours(f64::INFINITY);
+    let never = sim::foundation::units::Hours(f64::INFINITY);
     scenario.reactor.convertor_mtbf_h = never;
     scenario.scrubber.mtbf_h = never;
     scenario.oxygen_recovery.mtbf_h = never;

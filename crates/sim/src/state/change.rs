@@ -1,19 +1,22 @@
-//! Every way the world can change, and the one function that makes changes.
+//! Every way the world can change, the one function that makes changes, and the events
+//! worth telling that changes cause.
 //!
-//! Processes never modify the world. Each returns a list of [`Change`]s, and
-//! [`crate::Sim::step`] passes them one at a time to [`World::apply`]. Matter therefore
-//! moves only through [`Change::Transfer`] and [`Change::React`], which conserve atoms.
+//! Processes never modify the world. Each returns a list of [`Change`]s, and the
+//! simulation passes them one at a time to [`World::apply`]. Matter therefore moves only
+//! through [`Change::Transfer`] and [`Change::React`], which conserve atoms.
+//!
+//! Events are the sparse, human-meaningful record of what happened. The complete record
+//! of a tick is its changes; events mark the moments worth telling.
 
 use serde::Serialize;
 
-use crate::body::{Blood, Exposure, Vital};
-use crate::chemistry::{Reaction, Substance};
-use crate::crew::PersonId;
-use crate::event::Event;
-use crate::matter::assert_valid_amount;
-use crate::quantity::{Fraction, Hours, Moles};
-use crate::ship::{Service, UnitRef};
-use crate::world::{OVERDRAFT_TOLERANCE, Place, World};
+use crate::foundation::units::{Fraction, Hours, Kilopascals, Moles};
+use crate::laws::biology::{Blood, CauseOfDeath, Co2Band};
+use crate::laws::chemistry::{Reaction, Substance};
+use crate::state::crew::{Exposure, PersonId, Status, Vital};
+use crate::state::matter::assert_valid_amount;
+use crate::state::ship::{Service, UnitRef};
+use crate::state::world::{OVERDRAFT_TOLERANCE, Place, World};
 
 /// One change to the world.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -66,6 +69,51 @@ pub enum Change {
         /// Running exposure to lethal conditions.
         exposure: Exposure,
     },
+}
+
+/// Something worth telling that happened during a tick.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Event {
+    /// A unit stopped working.
+    UnitFailed {
+        /// The unit that failed.
+        unit: UnitRef,
+    },
+    /// A failed unit was returned to service.
+    UnitRepaired {
+        /// The unit that was repaired.
+        unit: UnitRef,
+        /// Who finished the repair.
+        by: PersonId,
+    },
+    /// Cabin CO₂ moved into a different band.
+    Co2BandChanged {
+        /// The previous band.
+        from: Co2Band,
+        /// The new band.
+        to: Co2Band,
+        /// Cabin CO₂ at the end of the tick.
+        co2: Kilopascals,
+    },
+    /// A living person's condition changed.
+    StatusChanged {
+        /// Who.
+        person: PersonId,
+        /// The previous condition.
+        from: Status,
+        /// The new condition.
+        to: Status,
+    },
+    /// A person died.
+    Died {
+        /// Who.
+        person: PersonId,
+        /// Why.
+        cause: CauseOfDeath,
+    },
+    /// The last person aboard died.
+    ShipLost,
 }
 
 impl Change {
@@ -180,8 +228,7 @@ impl World {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::chemistry::Element;
-    use crate::crew::PersonId;
+    use crate::laws::chemistry::Element;
     use crate::test_support::{assert_close, launch_world};
 
     fn transfer(substance: Substance, from: Place, to: Place, amount: f64) -> Change {

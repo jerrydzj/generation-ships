@@ -7,13 +7,13 @@
 //! 4. vent whatever CO₂ is still in the accumulator, as the ISS does when its CO₂
 //!    processor cannot keep up. That oxygen is lost to space.
 
-use crate::change::Change;
-use crate::chemistry::{Reaction, Substance};
-use crate::matter::Inventory;
-use crate::quantity::{Fraction, Watts};
-use crate::ship::OxygenRecovery;
-use crate::time::TICK;
-use crate::world::Place;
+use crate::foundation::time::TICK;
+use crate::foundation::units::{Fraction, Watts};
+use crate::laws::chemistry::{Reaction, Substance};
+use crate::state::change::Change;
+use crate::state::matter::Inventory;
+use crate::state::ship::OxygenRecovery;
+use crate::state::world::Place;
 
 /// Processes one hour of the CO₂ in `accumulator` and returns the changes and the power
 /// drawn.
@@ -45,7 +45,7 @@ pub fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::quantity::Moles;
+    use crate::foundation::units::Moles;
     use crate::test_support::{assert_close, launch_world};
 
     #[test]
