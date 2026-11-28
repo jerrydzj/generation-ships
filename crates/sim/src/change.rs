@@ -87,11 +87,6 @@ impl Change {
             extent,
         })
     }
-
-    /// Whether this change moves or transforms matter.
-    pub fn moves_matter(&self) -> bool {
-        matches!(self, Self::Transfer { .. } | Self::React { .. })
-    }
 }
 
 impl World {

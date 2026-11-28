@@ -11,8 +11,8 @@
 //! [`Sim::step`] runs the [`processes`] in a fixed order. Each process is a pure function:
 //! it reads the parts of the world it needs and returns a list of [`change::Change`]s,
 //! which [`World::apply`] makes before the next process runs. Matter moves only through
-//! transfers and balanced reactions, so every tick's journal is a complete account of
-//! where every mole went.
+//! transfers and balanced reactions. Every tick's journal lists every change, so it is a
+//! complete account of where every mole went and why everything else changed.
 //!
 //! ## Module map
 //!

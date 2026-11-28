@@ -21,8 +21,8 @@ pub struct Entry {
 
 /// Everything that happened during one tick.
 ///
-/// Together with the world state, the journal is a complete record of the tick: every
-/// mole that moved or reacted, and which process did it.
+/// The journal is a complete record of the tick: applying its changes in order to the
+/// world before the tick gives the world after it, apart from the clock.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct TickReport {
     /// The tick that just ran, covering the hour from `tick` to `tick + 1`.
@@ -33,6 +33,6 @@ pub struct TickReport {
     pub power: PowerBudget,
     /// Power the machines actually drew.
     pub power_used: Watts,
-    /// Every transfer and reaction, in the order they happened.
+    /// Every change, in the order it was made.
     pub journal: Vec<Entry>,
 }

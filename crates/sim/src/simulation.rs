@@ -117,14 +117,12 @@ struct Record {
 }
 
 impl Record {
-    /// Applies `changes`, made by `process`, to `world`, keeping each event they cause and
-    /// journaling each change that moves matter.
+    /// Applies `changes`, made by `process`, to `world`, journaling each change and
+    /// keeping each event they cause.
     fn apply(&mut self, world: &mut World, process: Process, changes: Vec<Change>) {
         for change in changes {
             self.events.extend(world.apply(&change));
-            if change.moves_matter() {
-                self.journal.push(Entry { process, change });
-            }
+            self.journal.push(Entry { process, change });
         }
     }
 }
