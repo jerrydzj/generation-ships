@@ -178,7 +178,7 @@ quantity!(
 );
 
 /// Seconds in one hour.
-pub const SECONDS_PER_HOUR: f64 = 3600.0;
+const SECONDS_PER_HOUR: f64 = 3600.0;
 
 /// Millimeters of mercury per kilopascal. Clinical blood-gas formulas use mmHg, and one
 /// conventional millimeter of mercury is 133.322387415 Pa by definition.
@@ -242,6 +242,14 @@ impl Div<Hours> for Joules {
     type Output = Watts;
     fn div(self, rhs: Hours) -> Watts {
         Watts(self.0 / rhs.seconds())
+    }
+}
+
+/// Energy per mole × moles per hour = power.
+impl Mul<MolesPerHour> for JoulesPerMole {
+    type Output = Watts;
+    fn mul(self, rhs: MolesPerHour) -> Watts {
+        Watts(self.0 * rhs.0 / SECONDS_PER_HOUR)
     }
 }
 
@@ -329,6 +337,7 @@ mod tests {
         assert_eq!(MolesPerHour(2.0) * Hours(3.0), Moles(6.0));
         assert_eq!(JoulesPerMole(10.0) * Moles(3.0), Joules(30.0));
         assert_eq!(Joules(3600.0) / Hours(1.0), Watts(1.0));
+        assert_eq!(JoulesPerMole(3600.0) * MolesPerHour(2.0), Watts(2.0));
     }
 
     #[test]

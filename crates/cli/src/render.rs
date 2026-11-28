@@ -48,7 +48,7 @@ pub fn status_line(world: &World, report: Option<&TickReport>) -> String {
         .iter()
         .map(|&subsystem| {
             let bank = world.ship.bank(subsystem);
-            format!("{subsystem} {}/{}", bank.working(), bank.len())
+            format!("{subsystem} {}/{}", bank.working(), bank.units.len())
         })
         .collect();
     format!(

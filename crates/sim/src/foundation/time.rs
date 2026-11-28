@@ -11,14 +11,14 @@ use serde::Serialize;
 
 use crate::foundation::quantities::Hours;
 
-/// The simulated time one tick covers.
-pub const TICK: Hours = Hours(1.0);
-
 /// One day.
 pub const DAY: Hours = Hours(24.0);
 
 /// Ticks in one day.
-pub const TICKS_PER_DAY: u64 = 24;
+const TICKS_PER_DAY: u64 = 24;
+
+/// The simulated time one tick covers: one hour, the day divided into 24 ticks.
+pub const TICK: Hours = Hours(DAY.0 / TICKS_PER_DAY as f64);
 
 /// A moment in simulated time: the number of ticks (hours) since launch.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]

@@ -12,7 +12,6 @@ use crate::foundation::quantities::{
     CubicMeters, CubicMetersPerHour, Fraction, Hours, JoulesPerMole, Kelvin, Moles, MolesPerHour,
     Volts, Watts,
 };
-use crate::foundation::time::TICK;
 use crate::laws::chemistry::{ELECTRONS_PER_O2, Substance};
 use crate::laws::physics::{self, Atmosphere};
 use crate::state::matter::Inventory;
@@ -221,7 +220,7 @@ impl OxygenRecovery {
 
     /// Power needed to run all working units at full throughput.
     pub fn power_demand(&self) -> Watts {
-        self.power_draw(self.throughput(Fraction::ONE) * TICK, TICK)
+        self.energy_per_mole() * self.throughput(Fraction::ONE)
     }
 
     /// Power drawn while processing `processed` CO₂ over `duration`.
@@ -343,16 +342,6 @@ impl UnitBank {
     /// How many units are running.
     pub fn working(&self) -> usize {
         self.units.iter().filter(|unit| unit.is_working()).count()
-    }
-
-    /// How many units the bank has in total.
-    pub fn len(&self) -> usize {
-        self.units.len()
-    }
-
-    /// Whether the bank has no units at all.
-    pub fn is_empty(&self) -> bool {
-        self.units.is_empty()
     }
 }
 

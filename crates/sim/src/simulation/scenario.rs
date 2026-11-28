@@ -129,7 +129,6 @@ pub struct CrewMember {
     /// Their name.
     pub name: String,
     /// The subsystem they maintain, if any.
-    #[serde(default)]
     pub assignment: Option<Subsystem>,
     /// Proficiency at each subsystem's work, from 0 to 1.
     pub proficiency: BTreeMap<Subsystem, Fraction>,
