@@ -1,5 +1,7 @@
 # 0004: A double-entry ledger for all matter
 
+**Status:** Superseded by [0007](0007-matter-held-by-places.md).
+
 **Decision:** Every mole of every substance sits in a ledger account. Balances are private
 and change only through `transfer` and `react` (balanced equations), each journaled with
 the process that made it. `audit` checks atom conservation per element.

@@ -13,7 +13,7 @@ pub const GAS_CONSTANT: f64 = 8.314_462_618;
 /// The Faraday constant F: the electric charge of one mole of electrons, in coulombs.
 pub const FARADAY_CONSTANT: f64 = 96_485.332_12;
 
-/// The cabin air's partial pressures at one moment.
+/// The partial pressures of a body of air, such as the cabin's.
 ///
 /// Partial pressure is the share of total air pressure that one gas contributes, in
 /// proportion to its share of the molecules (Dalton's law). Bodies respond to partial
@@ -39,7 +39,7 @@ impl Atmosphere {
 /// Ideal gas law solved for pressure: p = nRT / V.
 ///
 /// This converts what the simulation stores (moles in a volume) into what bodies and
-/// machines respond to (pressure). Gases at cabin conditions behave ideally to well
+/// machines respond to (pressure). Gases at room conditions behave ideally to well
 /// under 1%.
 pub fn pressure(amount: Moles, temperature: Kelvin, volume: CubicMeters) -> Kilopascals {
     let pascals = amount.0 * GAS_CONSTANT * temperature.0 / volume.0;

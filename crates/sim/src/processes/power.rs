@@ -3,6 +3,9 @@
 //! Slice 1 has no batteries and no wiring: each hour, the machines ask for the power they
 //! need, and if the reactor cannot supply it all, every machine gets the same share of
 //! its request. Later slices add load priorities (life support first), batteries and heat.
+//!
+//! This is the one process that changes nothing. Slice 1 stores no electricity, so the
+//! result, a [`PowerBudget`], goes straight to the machines that draw power this hour.
 
 use serde::Serialize;
 

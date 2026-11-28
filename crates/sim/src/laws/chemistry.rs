@@ -50,7 +50,7 @@ pub enum Substance {
     O2,
     /// Carbon dioxide gas.
     CO2,
-    /// Nitrogen gas. Inert in slice 1; it sets most of the cabin's total pressure.
+    /// Nitrogen gas. Inert in slice 1; it makes up most of the pressure of breathable air.
     N2,
     /// Solid carbon, the waste product of the Bosch reaction.
     C,

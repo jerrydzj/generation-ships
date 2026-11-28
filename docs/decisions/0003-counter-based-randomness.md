@@ -1,7 +1,8 @@
 # 0003: Counter-based randomness
 
-**Decision:** Each random number is a pure function of (seed, decision, tick). The
-decision selects a ChaCha8 stream; the tick selects the position in that stream.
+**Decision:** Each random number is a pure function of (seed, decision, subject, tick).
+The decision and its subject, such as "does scrubber unit 2 fail?", select a ChaCha8
+stream; the tick selects the position in that stream.
 
 **Why:** With one sequential generator, every outcome depends on how many numbers were
 drawn before it, so adding any random process reshuffles every existing outcome. With

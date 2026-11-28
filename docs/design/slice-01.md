@@ -36,9 +36,10 @@ Slice 2 (water recovery) is what keeps it alive.
   performance of work per tick, and a repair needs 8 h of work.
 - Units fail with hourly probability 1 − e^(−1 h / MTBF).
 
-## Prediction, checked by `tests/prediction.rs`
+## Prediction, checked by `crates/sim/tests/prediction.rs`
 
-With no failures:
+The tests run the test ship, `crates/sim/tests/scenarios/no_failures.toml`: this ship with
+hardware that never fails. With no failures:
 
 1. The O₂ leak is 6 × (27.97 − 24.65) = 19.9 mol/day, or 0.049 kPa/day.
 2. Another 0.16 kPa of oxygen sits in the cabin as CO₂ once the scrubber reaches

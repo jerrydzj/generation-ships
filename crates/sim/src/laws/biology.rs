@@ -29,12 +29,12 @@
 //!
 //! ## Tolerance
 //!
-//! Blood oxygen and cabin CO₂ limit what a person can do, and kill:
+//! Blood oxygen and the CO₂ in the air limit what a person can do, and kill:
 //!
 //! | Measure | Full capacity | Capacity falls linearly to 0 | Death |
 //! |---|---|---|---|
 //! | Blood O₂ saturation | ≥ 90% | 90% → 50% | below 50% for 1 hour |
-//! | Cabin CO₂ | ≤ 0.5 kPa | 0.5 → 7 kPa | ≥ 10 kPa for 1 hour |
+//! | CO₂ in the air | ≤ 0.5 kPa | 0.5 → 7 kPa | ≥ 10 kPa for 1 hour |
 //!
 //! Sources:
 //! - **90% saturation** is the clinical threshold for low blood oxygen (hypoxemia).
@@ -48,7 +48,7 @@
 //! - **One hour of lethal exposure** is this model's estimate. The literature gives
 //!   thresholds for consciousness, not clean survival times.
 //!
-//! At cabin pressure near sea level, 1% CO₂ is about 1 kPa.
+//! At sea-level pressure, 1% CO₂ is about 1 kPa.
 
 use std::fmt;
 
@@ -58,6 +58,8 @@ use crate::foundation::time::DAY;
 use crate::foundation::units::{Fraction, Hours, Kilograms, Kilopascals, MolesPerHour};
 use crate::laws::chemistry::Substance;
 use crate::laws::physics::Atmosphere;
+
+// Metabolism.
 
 /// O₂ consumed per person per day (BVAD Rev 2, Table 3-31).
 pub const O2_CONSUMED_PER_DAY: Kilograms = Kilograms(0.895);
@@ -79,6 +81,8 @@ pub fn co2_production() -> MolesPerHour {
 pub fn respiratory_quotient() -> f64 {
     co2_production() / o2_consumption()
 }
+
+// Respiration.
 
 /// Water vapor pressure in the airways at 37 °C (47 mmHg).
 pub const LUNG_WATER_VAPOR: Kilopascals = Kilopascals(6.3);
@@ -134,6 +138,8 @@ pub fn saturation(arterial_o2: Kilopascals) -> Fraction {
     Fraction::clamped(1.0 / (1.0 + 23_400.0 / (p.powi(3) + 150.0 * p)))
 }
 
+// Tolerance.
+
 /// A straight-line ramp: factor 1 at `full`, factor 0 at `zero`, clamped outside.
 ///
 /// It works in either direction: if `zero` is below `full`, the factor falls as the input
@@ -159,7 +165,7 @@ pub const SATURATION_RAMP: Ramp = Ramp {
     zero: 0.50,
 };
 
-/// Capacity factor from cabin CO₂, in kPa.
+/// Capacity factor from the CO₂ in the air, in kPa.
 pub const CO2_RAMP: Ramp = Ramp {
     full: 0.5,
     zero: 7.0,
@@ -168,13 +174,14 @@ pub const CO2_RAMP: Ramp = Ramp {
 /// Saturation below which exposure counts toward death.
 pub const LETHAL_SATURATION: f64 = 0.50;
 
-/// Cabin CO₂ at or above which exposure counts toward death.
+/// CO₂ in the air at or above which exposure counts toward death.
 pub const LETHAL_CO2: Kilopascals = Kilopascals(10.0);
 
 /// Continuous lethal exposure that kills.
 pub const LETHAL_EXPOSURE: Hours = Hours(1.0);
 
-/// A person's capacity given blood saturation and cabin CO₂: the two factors multiplied.
+/// A person's capacity given blood saturation and the CO₂ in the air: the two factors
+/// multiplied.
 pub fn capacity(saturation: Fraction, co2: Kilopascals) -> Fraction {
     SATURATION_RAMP.factor(saturation.value()) * CO2_RAMP.factor(co2.0)
 }
@@ -184,12 +191,12 @@ pub fn is_lethal_saturation(saturation: Fraction) -> bool {
     saturation.value() < LETHAL_SATURATION
 }
 
-/// Whether cabin CO₂ is high enough to count toward death.
+/// Whether the CO₂ in the air is high enough to count toward death.
 pub fn is_lethal_co2(co2: Kilopascals) -> bool {
     co2 >= LETHAL_CO2
 }
 
-/// Bands of cabin CO₂, named by their effect on people.
+/// Bands of CO₂ in the air, named by their effect on people.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Co2Band {
@@ -214,7 +221,7 @@ impl fmt::Display for Co2Band {
     }
 }
 
-/// The band that cabin CO₂ at `co2` falls in.
+/// The band that CO₂ at `co2` falls in.
 pub fn co2_band(co2: Kilopascals) -> Co2Band {
     if co2 >= LETHAL_CO2 {
         Co2Band::Lethal

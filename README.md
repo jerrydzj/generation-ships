@@ -24,10 +24,16 @@ If your shell cannot find `cargo`, add `. "$HOME/.cargo/env"` to `~/.zshenv`.
 ## Layout
 
 ```
-crates/sim/   the simulation core: pure, deterministic, no I/O
-crates/cli/   the `gs` command: arguments, files, printing
-scenarios/    starting conditions and ship designs, as TOML
-docs/         architecture, design notes, decisions and the ideas parking lot
+crates/sim/          the simulation core: pure, deterministic, no I/O
+  src/foundation/    units, time and randomness
+  src/laws/          physics, chemistry and biology
+  src/state/         the world as plain data, and the only ways it can change
+  src/processes/     what happens each hour
+  src/simulation/    the tick loop, the scenario it starts from, the report it returns
+  tests/             whole-voyage tests, the layer check and the test ship
+crates/cli/          the `gs` command: arguments, files, printing
+scenarios/           starting conditions and ship designs, as TOML
+docs/                architecture, design notes, decisions and the ideas parking lot
 ```
 
 Start with [`docs/architecture.md`](docs/architecture.md), then

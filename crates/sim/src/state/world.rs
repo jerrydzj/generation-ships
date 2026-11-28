@@ -1,7 +1,5 @@
-//! The complete state of the simulation at one moment.
-//!
-//! The world is plain data: no random generator, no file handles, no callbacks. That keeps
-//! it easy to inspect, compare and, later, save and restore exactly.
+//! The whole state at one moment, the places where matter can be, and the audit that
+//! proves no matter was created or destroyed.
 
 use std::fmt;
 

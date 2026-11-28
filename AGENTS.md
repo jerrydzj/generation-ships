@@ -1,5 +1,17 @@
 # Agent instructions
 
+## Code
+
+Follow `docs/architecture.md`. In particular:
+
+- A module of `crates/sim/src` uses only its own layer and the layers before it
+  (`foundation`, `laws`, `state`, `processes`, `simulation`). `crates/sim/tests/layers.rs`
+  checks this.
+- Processes return changes; only `World::apply` changes the world.
+- Every constant cites its source or is marked `PLACEHOLDER`.
+- Every expected value in a test comes from a published source, a hand calculation or an
+  invariant, never from copying the code's own output.
+
 ## Commits
 
 Use Conventional Commits without a scope: `type: subject`.

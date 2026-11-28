@@ -171,7 +171,8 @@ pub struct Body {
     pub capacity: Fraction,
     /// Running exposure to lethal conditions.
     pub exposure: Exposure,
-    /// The matter the body has exchanged with the cabin (see [`crate::state::world::Place::Body`]).
+    /// The matter the body has exchanged with the cabin. Its amounts may go negative (see
+    /// [`crate::state::world::Place::Body`]).
     pub contents: Inventory,
 }
 
