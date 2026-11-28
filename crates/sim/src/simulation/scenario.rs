@@ -104,7 +104,7 @@ pub struct OxygenRecoveryDesign {
     /// How many O₂ recovery units.
     pub units: u32,
     /// CO₂ one unit can process per hour.
-    pub capacity_per_unit_mol_per_h: MolesPerHour,
+    pub throughput_per_unit_mol_per_h: MolesPerHour,
     /// Electrolysis cell voltage.
     pub cell_voltage_v: Volts,
     /// Mean time between failures of one unit.
@@ -202,7 +202,7 @@ impl Scenario {
                     self.oxygen_recovery.mtbf_h,
                     self.oxygen_recovery.repair_work_h,
                 ),
-                capacity_per_unit: self.oxygen_recovery.capacity_per_unit_mol_per_h,
+                throughput_per_unit: self.oxygen_recovery.throughput_per_unit_mol_per_h,
                 cell_voltage: self.oxygen_recovery.cell_voltage_v,
                 contents: Inventory::default(),
             },
@@ -262,8 +262,8 @@ impl Scenario {
 
         let recovery = &self.oxygen_recovery;
         non_negative(
-            "oxygen_recovery.capacity_per_unit_mol_per_h",
-            recovery.capacity_per_unit_mol_per_h.0,
+            "oxygen_recovery.throughput_per_unit_mol_per_h",
+            recovery.throughput_per_unit_mol_per_h.0,
         )?;
         positive("oxygen_recovery.cell_voltage_v", recovery.cell_voltage_v.0)?;
         mtbf("oxygen_recovery.mtbf_h", recovery.mtbf_h.0)?;

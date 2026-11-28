@@ -50,7 +50,7 @@ mod tests {
     fn a_healthy_reactor_covers_the_whole_demand() {
         let budget = allocate(&fixtures::ship());
         assert_abs_diff_eq!(budget.available.0, 10_000.0, epsilon = 1e-9);
-        // Scrubbers 2 × 700 W, plus O₂ recovery at full capacity:
+        // Scrubbers 2 × 700 W, plus O₂ recovery at full throughput:
         // 8 mol/h × 4 × 96,485 C/mol × 1.9 V ÷ 3,600 s ≈ 1,629.5 W.
         assert_abs_diff_eq!(budget.demand.0, 3029.5, epsilon = 0.1);
         assert_eq!(budget.share, Fraction::ONE);

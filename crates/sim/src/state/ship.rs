@@ -187,7 +187,7 @@ pub struct OxygenRecovery {
     /// The O₂ recovery units.
     pub units: UnitBank,
     /// CO₂ one working unit can process per hour at full power.
-    pub capacity_per_unit: MolesPerHour,
+    pub throughput_per_unit: MolesPerHour,
     /// Operating voltage of the electrolysis cells.
     pub cell_voltage: Volts,
     /// What is inside the machine: solid carbon from the Bosch reaction builds up here.
@@ -201,13 +201,13 @@ impl OxygenRecovery {
     }
 
     /// CO₂ the working units can process per hour when given `power_share` of their demand.
-    pub fn capacity(&self, power_share: Fraction) -> MolesPerHour {
-        self.capacity_per_unit * (self.units.working() as f64 * power_share.value())
+    pub fn throughput(&self, power_share: Fraction) -> MolesPerHour {
+        self.throughput_per_unit * (self.units.working() as f64 * power_share.value())
     }
 
-    /// Power needed to run all working units at full capacity.
+    /// Power needed to run all working units at full throughput.
     pub fn power_demand(&self) -> Watts {
-        self.power_draw(self.capacity(Fraction::ONE) * TICK, TICK)
+        self.power_draw(self.throughput(Fraction::ONE) * TICK, TICK)
     }
 
     /// Power drawn while processing `processed` CO₂ over `duration`.
@@ -368,15 +368,15 @@ mod tests {
     }
 
     #[test]
-    fn capacity_and_power_follow_working_units_and_power_share() {
+    fn throughput_and_power_follow_working_units_and_power_share() {
         let mut ship = fixtures::ship();
         let half = Fraction::clamped(0.5);
         assert_abs_diff_eq!(ship.scrubber.airflow(half).0, 36.4, epsilon = 1e-12);
         assert_abs_diff_eq!(ship.scrubber.power_draw(half).0, 700.0, epsilon = 1e-12);
 
         ship.oxygen_recovery.units.units[0].fail();
-        let capacity = ship.oxygen_recovery.capacity(Fraction::ONE);
-        assert_abs_diff_eq!(capacity.0, 4.0, epsilon = 1e-12);
+        let throughput = ship.oxygen_recovery.throughput(Fraction::ONE);
+        assert_abs_diff_eq!(throughput.0, 4.0, epsilon = 1e-12);
 
         for convertor in ship.reactor.convertors.units.iter_mut().take(6) {
             convertor.fail();

@@ -26,7 +26,7 @@ pub fn run(
     let reaction = Reaction::BoschNet;
 
     let waiting = accumulator.get(Substance::CO2);
-    let processed = waiting.min(recovery.capacity(power_share) * TICK);
+    let processed = waiting.min(recovery.throughput(power_share) * TICK);
     let recovered = processed * reaction.equation().net_coefficient(Substance::O2);
     let excess = waiting - processed;
 
@@ -59,7 +59,7 @@ mod tests {
     }
 
     #[test]
-    fn processes_up_to_capacity_and_vents_the_rest() {
+    fn processes_up_to_its_throughput_and_vents_the_rest() {
         let recovery = fixtures::ship().oxygen_recovery;
         let (changes, power) = run(&recovery, &accumulator(10.0), Fraction::ONE);
         // Two units × 4 mol/h: 8 mol processed, 2 mol vented.
@@ -78,7 +78,7 @@ mod tests {
     }
 
     #[test]
-    fn nothing_is_vented_while_capacity_suffices() {
+    fn nothing_is_vented_while_throughput_suffices() {
         let recovery = fixtures::ship().oxygen_recovery;
         let (changes, _) = run(&recovery, &accumulator(3.0), Fraction::ONE);
         assert!(!changes.iter().any(|change| matches!(

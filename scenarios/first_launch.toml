@@ -33,7 +33,7 @@ repair_work_h = 8.0        # PLACEHOLDER: one crew day per unit swap
 
 [oxygen_recovery]      # Bosch reactor + PEM water electrolyzer
 units = 2
-capacity_per_unit_mol_per_h = 4.0   # about four crew's CO₂, matching one scrubber unit
+throughput_per_unit_mol_per_h = 4.0 # about four crew's CO₂, matching one scrubber unit
 cell_voltage_v = 1.9                # typical PEM cell; the ideal is 1.48 V
 mtbf_h = 8760.0                     # PLACEHOLDER: one year, roughly ISS experience
 repair_work_h = 8.0                 # PLACEHOLDER: one crew day per unit swap

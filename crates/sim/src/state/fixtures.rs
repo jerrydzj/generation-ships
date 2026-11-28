@@ -70,7 +70,7 @@ pub fn ship() -> Ship {
         },
         oxygen_recovery: OxygenRecovery {
             units: UnitBank::new(2, repairable),
-            capacity_per_unit: MolesPerHour(4.0),
+            throughput_per_unit: MolesPerHour(4.0),
             cell_voltage: Volts(1.9),
             contents: Inventory::default(),
         },

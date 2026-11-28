@@ -33,8 +33,8 @@ pub struct World {
 pub enum Place {
     /// The cabin air.
     Cabin,
-    /// CO₂ captured by the scrubber and waiting for O₂ recovery. It has no storage
-    /// capacity in slice 1: whatever O₂ recovery cannot process in the same hour is vented.
+    /// CO₂ captured by the scrubber and waiting for O₂ recovery. It stores nothing in
+    /// slice 1: whatever O₂ recovery cannot process in the same hour is vented.
     Accumulator,
     /// The inside of the O₂ recovery machine. Solid carbon from the Bosch reaction builds
     /// up here.
