@@ -41,7 +41,7 @@ impl fmt::Display for CauseOfDeath {
 
 /// Whether a person is alive.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
-#[serde(tag = "vital", rename_all = "snake_case")]
+#[serde(rename_all = "snake_case")]
 pub enum Vital {
     /// Alive.
     Alive,
