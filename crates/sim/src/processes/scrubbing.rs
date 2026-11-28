@@ -2,6 +2,7 @@
 
 use crate::change::Change;
 use crate::chemistry::Substance;
+use crate::physics;
 use crate::quantity::{Fraction, Watts};
 use crate::ship::{Cabin, Scrubber};
 use crate::time::TICK;
@@ -9,8 +10,9 @@ use crate::world::Place;
 
 /// Captures one hour of CO₂ and returns the changes and the power drawn.
 pub fn run(scrubber: &Scrubber, cabin: &Cabin, power_share: Fraction) -> (Vec<Change>, Watts) {
-    let in_air = cabin.air.get(Substance::CO2);
-    let captured = scrubber.capture(in_air, cabin.volume, power_share, TICK);
+    let processed = scrubber.airflow(power_share) * TICK;
+    let removed = physics::well_mixed_removal(processed, cabin.volume);
+    let captured = cabin.air.get(Substance::CO2) * removed.value();
     let changes = Change::transfer(Substance::CO2, Place::Cabin, Place::Accumulator, captured)
         .into_iter()
         .collect();

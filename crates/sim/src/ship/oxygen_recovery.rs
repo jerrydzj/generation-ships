@@ -14,13 +14,11 @@
 use serde::Serialize;
 
 use super::unit::UnitBank;
+use crate::chemistry::ELECTRONS_PER_O2;
 use crate::matter::Inventory;
 use crate::physics;
 use crate::quantity::{Fraction, Hours, JoulesPerMole, Moles, MolesPerHour, Volts, Watts};
 use crate::time::TICK;
-
-/// Electrons pushed through the electrolysis cell per O₂ molecule released.
-pub const ELECTRONS_PER_O2: f64 = 4.0;
 
 /// O₂ recovery.
 #[derive(Clone, Debug, PartialEq, Serialize)]

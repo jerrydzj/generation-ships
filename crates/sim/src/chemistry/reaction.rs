@@ -47,6 +47,10 @@ impl Equation {
     }
 }
 
+/// Electrons that water electrolysis pushes through the cell per O₂ molecule released:
+/// 2 H₂O → O₂ + 4 H⁺ + 4 e⁻.
+pub const ELECTRONS_PER_O2: f64 = 4.0;
+
 /// Every reaction the model knows, as a name the journal and trace can record.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

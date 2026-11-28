@@ -7,5 +7,5 @@
 mod reaction;
 mod substance;
 
-pub use reaction::{Equation, Reaction};
+pub use reaction::{ELECTRONS_PER_O2, Equation, Reaction};
 pub use substance::{Atoms, Element, Substance};

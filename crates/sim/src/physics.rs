@@ -1,6 +1,7 @@
-//! Physical constants and the two laws slice 1 needs: the ideal gas law and Faraday's law.
+//! Physical constants and the laws slice 1 needs: the ideal gas law, Faraday's law and
+//! removal from well-mixed air.
 
-use crate::quantity::{CubicMeters, JoulesPerMole, Kelvin, Kilopascals, Moles, Volts};
+use crate::quantity::{CubicMeters, Fraction, JoulesPerMole, Kelvin, Kilopascals, Moles, Volts};
 
 /// The molar gas constant R, in joules per mole per kelvin (exact SI value).
 pub const GAS_CONSTANT: f64 = 8.314_462_618;
@@ -32,6 +33,17 @@ pub fn electrochemical_energy(electrons_per_molecule: f64, cell_voltage: Volts) 
     JoulesPerMole(electrons_per_molecule * FARADAY_CONSTANT * cell_voltage.0)
 }
 
+/// The share of a gas removed from well-mixed air of `volume` by a device that strips the
+/// gas completely from `processed` of that air.
+///
+/// In well-mixed air, the device removes the gas at a rate proportional to the amount
+/// present, so the amount decays exponentially and the share removed is
+/// 1 − e^(−processed / volume). This exact solution, unlike a straight-line estimate,
+/// can never remove more than the air holds, however long the step.
+pub fn well_mixed_removal(processed: CubicMeters, volume: CubicMeters) -> Fraction {
+    Fraction::clamped(1.0 - (-(processed / volume)).exp())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -43,6 +55,13 @@ mod tests {
         assert_close(moles.0, 404.7, 0.1);
         let back = pressure(moles, Kelvin(297.2), CubicMeters(1000.0));
         assert_close(back.0, 1.0, 1e-12);
+    }
+
+    #[test]
+    fn processing_the_whole_volume_once_removes_1_minus_1_over_e() {
+        let removed = well_mixed_removal(CubicMeters(1000.0), CubicMeters(1000.0));
+        assert_close(removed.value(), 1.0 - (-1.0_f64).exp(), 1e-15);
+        assert_close(removed.value(), 0.632, 0.001);
     }
 
     #[test]
